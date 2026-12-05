@@ -8,7 +8,8 @@ test("02 · buyer supplies both missing company identifiers in BM", async ({ pag
   await page.getByRole("button", { name: "BM", exact: true }).click()
   await page.getByRole("radio", { name: /Pelanggan syarikat baharu/ }).check()
   await page.getByRole("button", { name: "Cipta draf" }).click()
-  await page.getByRole("button", { name: "Minta maklumat" }).click()
+  await page.locator(".buyer-request > summary").click()
+  await page.getByRole("button", { name: "Jana pautan" }).click()
   const link = page.getByLabel("Pautan pembeli")
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
   try {
@@ -29,7 +30,7 @@ test("02 · buyer supplies both missing company identifiers in BM", async ({ pag
   }
   await expect(page.getByRole("button", { name: "Hantar demo" })).toBeVisible({ timeout: 10000 })
   await expect(page.getByText("Lengkapkan alamat pengebilan syarikat.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Minta maklumat" })).toHaveCount(0)
+  await expect(page.locator(".buyer-request")).toHaveCount(0)
 })
 
 test("05 · pasted Manglish order calculates RM600 and stays consolidation-only", async ({ page }) => {
@@ -42,6 +43,6 @@ test("05 · pasted Manglish order calculates RM600 and stays consolidation-only"
   await expect(page.getByText("RM600.00", { exact: true }).first()).toBeVisible()
   await expect(page.getByText("Calculated from items")).toBeVisible()
   await expect(page.getByText("Eligible for consolidation only.")).toBeVisible()
-  await expect(page.getByRole("button", { name: "Ask buyer" })).toHaveCount(0)
+  await expect(page.locator(".buyer-request")).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Submit demo" })).toHaveCount(0)
 })

@@ -2,9 +2,8 @@
 import { useEffect, useState } from "react"
 import { DraftRecord, SellerProfile, Validation } from "@/lib/schemas"
 
-import { ExplanationButton } from "./explanation-button"
-import { RequestPanel } from "./request-panel"
 import { ReviewTools } from "./review-tools"
+import { RequestPanel } from "./request-panel"
 export function DraftCheck({
   record,
   lang,
@@ -85,17 +84,9 @@ export function DraftCheck({
                   : "Review required."}
       </p>
       {result?.route === "consolidation" && <a className="back" href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</a>}
-      {result && (
-        <ExplanationButton
-          key={lang + record.revision + JSON.stringify(result.issues)}
-          draft={record.draft}
-          issues={result.issues}
-          lang={lang}
-        />
-      )}
-      <button type="button" onClick={() => again((n) => n + 1)}>
-        {bm ? "Semak semula" : "Recheck draft"}
-      </button>
+      {failed && <button type="button" onClick={() => again((n) => n + 1)}>
+        {bm ? "Cuba lagi" : "Try again"}
+      </button>}
       {result?.ready && (
         <button
           type="button"
@@ -123,12 +114,7 @@ export function DraftCheck({
         />
       )}
       {!!result?.requestFields.length && record.status === "draft" && (
-        <RequestPanel
-          record={record}
-          fields={result.requestFields}
-          lang={lang}
-          onFresh={onFresh}
-        />
+        <RequestPanel record={record} fields={result.requestFields} lang={lang} enabled={canSubmit} onFresh={onFresh} />
       )}
     </section>
   )

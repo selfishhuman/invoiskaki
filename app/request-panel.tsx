@@ -1,11 +1,9 @@
 "use client"
 import { useEffect, useState } from "react"
-import { buyerMessage } from "@/lib/explain"
 import {
   DraftRecord,
   RequestResult,
   RequestHistory,
-  RevokeResult,
   type Validation,
 } from "@/lib/schemas"
 import { api, useResource } from "./client"
@@ -15,17 +13,18 @@ export function RequestPanel({
   fields,
   lang,
   onFresh,
+  enabled,
 }: {
   record: DraftRecord
   fields: Validation["requestFields"]
   lang: "en" | "ms"
   onFresh: (r: DraftRecord) => void
+  enabled: boolean
 }) {
   const ms = lang === "ms"
   const [preview, setPreview] = useState<{
     formUrl: string
     expiresAt: string
-    messages: Record<"en" | "ms", string | null>
   }>(),
     [busy, setBusy] = useState(false),
     [note, setNote] = useState<"error" | "copied" | "manual">()
@@ -80,16 +79,9 @@ export function RequestPanel({
         "POST",
         { revision: record.revision, lang },
       )
-      // Freeze both texts against the revision used to issue this link.
-      const other = buyerMessage(
-        record, result.fields, result.formUrl, ms ? "en" : "ms",
-      )
       setPreview({
         formUrl: result.formUrl,
         expiresAt: result.expiresAt,
-        messages: ms
-          ? { ms: result.message, en: other }
-          : { en: result.message, ms: other },
       })
       history.retry()
     } catch {
@@ -107,107 +99,68 @@ export function RequestPanel({
       setNote("manual")
     }
   }
-  async function revoke() {
-    if (!pending) return
-    setBusy(true)
-    setNote(undefined)
-    try {
-      await api(
-        "drafts/" + record.id + "/buyer-request",
-        RevokeResult,
-        "DELETE",
-        { revision: record.revision, requestId: pending.requestId },
-      )
-      setPreview(undefined)
-      history.retry()
-    } catch {
-      setNote("error")
-    } finally {
-      setBusy(false)
-    }
-  }
-  const message = preview?.messages[lang]
+  const names = fields.map(f => f === "buyer.tin" ? "TIN" : "BRN").join(ms ? " dan " : " and ")
   return (
-    <section className="buyer-request">
-      <h3>
-        {ms ? "Permintaan maklumat pembeli" : "Buyer information request"}
-      </h3>
-      <p>
-        {ms ? "Maklumat yang diminta" : "Requested details"} ·{" "}
-        {fields.map((f) => (f === "buyer.tin" ? "TIN" : "BRN")).join(" + ")}
-      </p>
-      <button
-        className={preview ? "replace-buyer-link" : "primary"}
-        type="button"
-        disabled={busy}
-        onClick={generate}
-      >
-        {pending || preview
-          ? ms
-            ? "Gantikan pautan"
-            : "Replace link"
-          : ms
-            ? "Minta maklumat"
-            : "Ask buyer"}
-      </button>
-      {(pending || preview) && (
-        <small>
-          {ms
-            ? "Pautan baharu membatalkan pautan lama."
-            : "Replacing the link closes the previous one."}
-        </small>
+    <details className="buyer-request">
+      <summary>
+        <span>{ms ? "Minta maklumat pembeli" : "Request buyer details"}</span>
+        <span className="request-show">{ms ? "Tunjuk" : "Show"}</span>
+        <span className="request-hide">{ms ? "Sembunyi" : "Hide"}</span>
+      </summary>
+      <p>{ms ? "Maklumat yang diminta" : "Requested details"} · {names}</p>
+      {!preview && (
+        <>
+          {pending && <p>{ms
+            ? "Pautan sebelum ini masih aktif. Pautan baharu akan menggantikannya."
+            : "An earlier link is still active. Generating a new link will replace it."}</p>}
+          <button className="primary" type="button" disabled={busy || !enabled || !history.data}
+            onClick={generate}>{ms ? "Jana pautan" : "Generate link"}</button>
+        </>
       )}
-      {pending && (
-        <button type="button" onClick={revoke} disabled={busy}>
-          {ms ? "Batalkan pautan" : "Revoke link"}
-        </button>
+      {history.error && <button type="button" onClick={history.retry}>
+        {ms ? "Muat semula status permintaan" : "Reload request status"}
+      </button>}
+      {preview && (
+        <div className="capture-input buyer-link-field">
+          <div className="buyer-link-heading">
+            <label htmlFor="buyer-link-url">{ms ? "Pautan pembeli" : "Buyer link"}</label>
+            <button className="replace-buyer-link" type="button" disabled={busy || !enabled}
+              title={ms ? "Pautan lama akan ditutup." : "Closes the previous link."}
+              onClick={generate}>
+              {ms ? "Gantikan pautan" : "Replace link"}
+            </button>
+          </div>
+          <input id="buyer-link-url" readOnly value={preview.formUrl}
+            onFocus={(e) => e.target.select()} />
+          <small>{ms ? "Pautan tamat pada" : "Link expires at"}{" "}
+            {new Date(preview.expiresAt).toLocaleTimeString(ms ? "ms-MY" : "en-MY", {
+              timeZone: "Asia/Kuala_Lumpur", timeStyle: "short",
+            })} MYT
+          </small>
+        </div>
       )}
       {preview && (
-        <>
-          <label className="capture-input">
-            {ms ? "Pautan pembeli" : "Buyer link"}
-            <input
-              readOnly
-              value={preview.formUrl}
-              onFocus={(e) => e.target.select()}
-            />
-          </label>
-          <p className="buyer-preview">{message ?? (ms ? "Salin pautan untuk berkongsi." : "Copy the link to share.")}</p>
-          <p>
-            {ms ? "Tamat" : "Expires"} ·{" "}
-            {new Date(preview.expiresAt).toLocaleTimeString(
-              ms ? "ms-MY" : "en-MY",
-              { timeZone: "Asia/Kuala_Lumpur", timeStyle: "short" },
-            )}{" "}
-            MYT
-          </p>
           <div className="buyer-link-actions">
             <button type="button" onClick={copy}>
               {ms ? "Salin pautan" : "Copy link"}
             </button>
-            {message && typeof navigator !== "undefined" &&
+            {typeof navigator !== "undefined" &&
               typeof navigator.share === "function" && (
                 <button
                   type="button"
                   onClick={async () => {
                     try {
-                      await navigator.share({ text: message })
+                      await navigator.share({ url: preview.formUrl })
                     } catch (e) {
                       if (!(e instanceof Error && e.name === "AbortError"))
                         setNote("manual")
                     }
                   }}
                 >
-                  {ms ? "Kongsi mesej" : "Share message"}
+                  {ms ? "Kongsi pautan" : "Share link"}
                 </button>
               )}
           </div>
-          <small>
-            {ms
-              ? "Tiada mesej dihantar secara automatik."
-              : "No message is sent automatically."}
-          </small>
-        </>
       )}
       {note && (
         <p role="status">
@@ -224,6 +177,6 @@ export function RequestPanel({
                 : "Could not update the link. Reload the draft."}
         </p>
       )}
-    </section>
+    </details>
   )
 }

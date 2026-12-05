@@ -120,7 +120,12 @@ export function LineItemEditor({
             close()
           }}
         >
-          <h2 id="item-heading">{mode === "addLine" ? add : remove}</h2>
+          <div className="correction-heading">
+            <h2 id="item-heading">{mode === "addLine" ? add : remove}</h2>
+            <button type="button" disabled={saving} onClick={close} aria-label={t("Close", "Tutup")}>
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
           <p>
             {t(
               "The saved invoice total stays unchanged. Review any difference after saving.",
@@ -195,9 +200,6 @@ export function LineItemEditor({
               </p>
             )}
             <div className="correction-actions">
-              <button type="button" disabled={saving} onClick={close}>
-                {t("Cancel", "Batal")}
-              </button>
               <button
                 className="primary"
                 type="submit"

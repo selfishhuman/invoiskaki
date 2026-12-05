@@ -17,6 +17,16 @@ test("a stale removal cannot delete a different item and the seller can reload",
     expect((await button.boundingBox())?.width).toBeGreaterThanOrEqual(44)
     expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
   }
+  const add = actions.getByRole("button", { name: "Add item", exact: true })
+  await add.click()
+  const editor = page.getByRole("dialog", { name: "Add item" })
+  await editor.getByLabel("Item description").fill("Unsaved item")
+  await editor.getByRole("button", { name: "Close", exact: true }).press("Enter")
+  await expect(editor).toHaveCount(0)
+  await add.click()
+  await expect(editor.getByLabel("Item description")).toHaveValue("")
+  await page.keyboard.press("Escape")
+  await expect(editor).toHaveCount(0)
   await actions.getByRole("button", { name: "Remove item", exact: true }).click()
   const endpoint = "/api/drafts/" + page.url().split("/").pop()
   const r = await (await request.get(endpoint)).json()
@@ -54,7 +64,8 @@ test("pasted 06 order, added and removed items, explicit reconciliation, buyer c
   const id = page.url().split("/").pop(),
     endpoint = "/api/drafts/" + id
   const dlg = page.getByRole("dialog")
-  await page.getByRole("button", { name: "Ask buyer" }).click()
+  await page.locator(".buyer-request > summary").click()
+  await page.getByRole("button", { name: "Generate link" }).click()
   const original = await page.getByLabel("Buyer link").inputValue()
   for (const desc of ["Lime juice", "Extra duplicate"]) {
     await page.getByRole("button", { name: "Add item", exact: true }).click()
@@ -70,7 +81,7 @@ test("pasted 06 order, added and removed items, explicit reconciliation, buyer c
   await page.getByRole("button", { name: "BM", exact: true }).click()
   await page.getByRole("button", { name: "Buang item", exact: true }).click()
   await dlg.getByLabel("Item untuk dibuang").selectOption("2")
-  await dlg.getByRole("button", { name: "Batal" }).click()
+  await dlg.getByRole("button", { name: "Tutup", exact: true }).click()
   await expect(dlg).toHaveCount(0)
   expect((await (await request.get(endpoint)).json()).draft.lines).toHaveLength(
     3,
@@ -86,7 +97,8 @@ test("pasted 06 order, added and removed items, explicit reconciliation, buyer c
   expect(before.draft.totals.total).toBe(1240000)
   await page.getByRole("button", { name: "Review amounts" }).click()
   await dlg.getByRole("button", { name: "Confirm RM12,405.00" }).click()
-  await page.getByRole("button", { name: "Ask buyer" }).click()
+  await page.locator(".buyer-request > summary").click()
+  await page.getByRole("button", { name: "Generate link" }).click()
   const buyerCtx = await browser.newContext({
     viewport: { width: 390, height: 844 },
   })
