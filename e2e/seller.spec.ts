@@ -67,7 +67,7 @@ test("390px · keyboard capture, ledger search, bilingual review and direct link
   ).toHaveAttribute("aria-pressed", "true")
   expect(failures).toEqual([])
 })
-test("seller setting and manifest work, unfinished requests are unavailable, offline screen is private", async ({
+test("seller setting, request history and manifest work, offline screen is private", async ({
   page,
   request,
   context,
@@ -84,7 +84,9 @@ test("seller setting and manifest work, unfinished requests are unavailable, off
   await expect(page.getByLabel("Demo regime")).toHaveValue("relaxation")
   await page.getByLabel("Demo regime").selectOption("full")
   await page.getByRole("navigation").getByRole("link", { name: "Menu" }).click()
-  await expect(page.getByText("Unavailable in this demo.")).toBeVisible()
+  await expect(
+    page.getByRole("status").filter({ hasText: /\d+ requests/ }),
+  ).toBeVisible()
   const manifest = await (await request.get("/manifest.webmanifest")).json()
   expect(manifest.display).toBe("standalone")
   for (const icon of manifest.icons) {

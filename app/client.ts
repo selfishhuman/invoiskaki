@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { z } from "zod"
 import { ApiError } from "@/lib/schemas"
 export async function api<T extends z.ZodType>(
@@ -47,6 +47,6 @@ export function useResource<T extends z.ZodType>(
   }, [key, path, schema])
   return {
     ...(state.key === key ? state : {}),
-    retry: () => reload((n) => n + 1),
+    retry: useCallback(() => reload((n) => n + 1), []),
   }
 }

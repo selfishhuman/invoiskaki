@@ -236,6 +236,20 @@ export const BuyerReply = z.strictObject({
   consent: z.literal(true),
   values: z.partialRecord(RequestField, required),
 })
+export const BuyerReceipt = z.strictObject({ received: z.literal(true) })
+export const RevokeInput = z.strictObject({ revision, requestId: z.uuid() })
+export const RevokeResult = z.strictObject({ revoked: z.literal(true) })
+export const RequestHistory = z.array(
+  z.strictObject({
+    requestId: z.uuid(),
+    draftId: z.uuid(),
+    invoiceNo: required,
+    fields: z.array(RequestField),
+    createdAt: timestamp,
+    expiresAt: timestamp,
+    state: z.enum(["pending", "completed", "expired", "revoked"]),
+  }),
+)
 export const ApiError = z.strictObject({
   error: z.strictObject({ code: required, message: required }),
 })

@@ -1,6 +1,6 @@
 "use client"
 import Link from "next/link"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { DraftRecord } from "@/lib/schemas"
 import { formatRM } from "@/lib/money"
 import { api, useResource } from "./client"
@@ -28,6 +28,20 @@ function Editor({ initial }: { initial: DraftRecord }) {
     [busy, load] = useState(false),
     [message, notify] = useState<"stale" | "savedOk" | "error">()
   const d = record.draft
+  const onFresh = useCallback(
+    (next: DraftRecord) => {
+      // Leave the seller's unsaved edit and its base revision intact for conflict handling.
+      if (
+        busy ||
+        name !== (record.draft.buyer.name ?? "") ||
+        next.revision <= record.revision
+      )
+        return
+      setRecord(next)
+      setName(next.draft.buyer.name ?? "")
+    },
+    [name, busy, record],
+  )
   async function save() {
     load(true)
     notify(undefined)
@@ -62,7 +76,12 @@ function Editor({ initial }: { initial: DraftRecord }) {
           timeZone: "Asia/Kuala_Lumpur",
         }).format(new Date(record.updatedAt))}
       </p>
-      <DraftCheck key={record.revision} record={record} lang={lang} />
+      <DraftCheck
+        key={record.revision}
+        record={record}
+        lang={lang}
+        onFresh={onFresh}
+      />
       <form
         className="card"
         onSubmit={(e) => {

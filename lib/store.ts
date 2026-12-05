@@ -14,6 +14,7 @@ import {
 import { AppError } from "./errors"
 import { enrich } from "./enrich"
 import { assess, routeFor } from "./rules"
+import { buyerOperations, buyerTable } from "./buyer-requests"
 
 // Synthetic profile. TODO(lead) verify the demo MSIC before any real integration.
 const seed = SellerProfile.parse({
@@ -58,6 +59,7 @@ export function withStore<T>(
       CREATE TABLE IF NOT EXISTS seller (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, number TEXT UNIQUE NOT NULL, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS sequences (year TEXT PRIMARY KEY, n INTEGER NOT NULL);`)
+    db.exec(buyerTable)
     db.prepare("INSERT OR IGNORE INTO seller VALUES(1,?)").run(
       JSON.stringify(seed),
     )
@@ -92,6 +94,7 @@ function operations(db: DatabaseSync) {
     return record
   }
   return {
+    ...buyerOperations(db, transaction, get, seller),
     seller,
     get,
     patchSeller(input: SellerPatch) {
@@ -223,6 +226,9 @@ function operations(db: DatabaseSync) {
           JSON.stringify(next),
           id,
         )
+        db.prepare(
+          "UPDATE buyer_requests SET state='revoked' WHERE draftId=? AND state='pending' AND expiresAt>?",
+        ).run(id, now.toISOString())
         return next
       })
     },

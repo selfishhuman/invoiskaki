@@ -469,3 +469,6 @@ aside.card a,
     box-shadow: none;
   }
 }
+.buyer-request { border-top: 1px solid #c4d7d0; margin-top: 1rem; padding-top: .75rem; }
+.buyer-request small { display: block; margin: .5rem 0; }
+.buyer-preview { overflow-wrap: anywhere; }

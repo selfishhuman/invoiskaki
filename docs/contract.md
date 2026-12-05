@@ -37,6 +37,7 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | C | POST explain | {issues,lang} → {explanations}. lang is ms or en |
 | D | POST drafts/[id]/buyer-request, GET requests | {revision,lang} → {formUrl,message,waLink,expiresAt,fields}. List request metadata and states |
 | D | GET/POST buyer-form/[token] | Minimal public context and requested paths. Accept only requested values plus consent |
+| D | DELETE drafts/[id]/buyer-request | Seller revokes one pending request with its non-secret requestId and draft revision. History distinguishes completed, pending, revoked and expired. |
 | D | POST drafts/[id]/submit, GET drafts/[id]/status | Submit {revision}, return saved status and mock IDs. Poll for terminal result |
 | D | GET drafts/[id]/pdf | PDF from current draft or immutable submitted snapshot |
 

@@ -3,12 +3,15 @@ import { useEffect, useState } from "react"
 import { DraftRecord, SellerProfile, Validation } from "@/lib/schemas"
 
 import { explainIssue, fixLabel } from "@/lib/explain"
+import { RequestPanel } from "./request-panel"
 export function DraftCheck({
   record,
   lang,
+  onFresh,
 }: {
   record: DraftRecord
   lang: "ms" | "en"
+  onFresh: (r: DraftRecord) => void
 }) {
   const [result, set] = useState<Validation>(),
     [failed, fail] = useState(false)
@@ -95,6 +98,14 @@ export function DraftCheck({
       <button type="button" onClick={() => again((n) => n + 1)}>
         {bm ? "Semak semula" : "Recheck draft"}
       </button>
+      {!!result?.requestFields.length && record.status === "draft" && (
+        <RequestPanel
+          record={record}
+          fields={result.requestFields}
+          lang={lang}
+          onFresh={onFresh}
+        />
+      )}
     </section>
   )
 }
