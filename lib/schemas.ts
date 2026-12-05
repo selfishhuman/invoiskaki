@@ -129,6 +129,9 @@ export const DraftRecord = z.strictObject({
   createdAt: timestamp,
   updatedAt: timestamp,
   snapshot: SubmissionSnapshot.optional(),
+  capture: z
+    .strictObject({ total: sen.optional(), receipt04: z.boolean() })
+    .optional(),
 })
 export const CreateDraft = z.strictObject({
   draft: OrderDraft,
@@ -168,6 +171,21 @@ export const Issue = z.strictObject({
     })
     .optional(),
 })
+export const ReviewAction = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("fix"),
+    revision,
+    field: Field,
+    code: IssueCode,
+  }),
+  z.strictObject({ action: z.literal("edit"), revision, field: Field, value }),
+  z.strictObject({
+    action: z.literal("confirm"),
+    revision,
+    field: Field,
+    value: z.union([value, editableAddress]),
+  }),
+])
 export const Summary = DraftRecord.pick({
   id: true,
   invoiceNo: true,
