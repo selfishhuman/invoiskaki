@@ -8,6 +8,8 @@ A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask 
 
 ## Start here
 
+See the [submission roadmap and four-person briefing](docs/hackathon-roadmap.md) for today's MYT checkpoints. C2 adds offline BM and English explanations to saved draft checks. The buyer message helper prepares text only. The link and consent form follow in D1.
+
 **B1 is ready for local testing.** Use the [seller app and mobile QA guide](docs/seller.md) to test capture, ledger search and installation. With Node 24, run `npm ci` and `npm run dev`, then open [InvoisKaki](http://127.0.0.1:3000). Choose a sample, paste original sample text or upload the original receipt. See the [offline extraction QA guide](docs/extraction.md). Create, rename and reopen drafts in English or BM. No key is required. Saved drafts now show deterministic checks. Submission remains disabled. See the [A2 QA guide](docs/validation.md). See the [setup and API handoff](docs/foundation.md).
 
 1. **[Read the team briefing](docs/team.md)** for assignments. For interactive copy buttons, clone the repo or download its ZIP, extract it and open [TEAM.html](TEAM.html) in a browser.

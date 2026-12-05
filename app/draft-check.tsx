@@ -2,21 +2,7 @@
 import { useEffect, useState } from "react"
 import { DraftRecord, SellerProfile, Validation } from "@/lib/schemas"
 
-const ms: Record<string, string> = {
-  MISSING_BUYER_TIN: "TIN syarikat diperlukan",
-  MISSING_BUYER_BRN: "Nombor pendaftaran syarikat diperlukan",
-  INVALID_TIN_FORMAT: "Semak TIN pembeli",
-  OVER_10K_INDIVIDUAL: "Jumlah melebihi RM10,000. Semak pengenalan pembeli",
-  INDIVIDUAL_ONLY_ACTIVITY: "Aktiviti ini memerlukan pengenalan pembeli",
-  TOTAL_MISMATCH: "Jumlah tercatat tidak sepadan dengan butiran pesanan",
-  ISSUANCE_WINDOW_EXCEEDED: "Semak masa invois dalam tempoh 72 jam",
-  MISSING_REQUIRED_FIELD: "Semak maklumat pada medan ini",
-  LOW_CONFIDENCE: "Sahkan nilai yang dibaca",
-  USE_GENERAL_TIN: "Sahkan penggunaan TIN am bersama nombor pengenalan",
-  CONSOLIDATION_ALLOWED: "Pesanan ini boleh disatukan dalam demo",
-  TAX_TYPE_MISMATCH: "Semak jenis atau jumlah cukai",
-  INVALID_CODE: "Semak kod rujukan",
-}
+import { explainIssue, fixLabel } from "@/lib/explain"
 export function DraftCheck({
   record,
   lang,
@@ -86,18 +72,23 @@ export function DraftCheck({
                   ? "Semakan diperlukan."
                   : "Review required."}
       </p>
-      {result?.issues.map((i) => (
-        <div className="row" key={i.code + "-" + i.field}>
+      {result?.issues.map((i, index) => (
+        <div className="row" key={i.code + "-" + i.field + "-" + index}>
           <div>
-            <strong>{bm ? ms[i.code] : i.message}</strong>
+            <strong>{explainIssue(i, lang).text}</strong>
             <small>
               {bm
                 ? { error: "Ralat", warning: "Amaran", info: "Maklumat" }[
                     i.severity
                   ]
                 : i.severity}{" "}
-              · {i.field} · {i.code}
+              · {i.field} · {i.code} · {i.rule}
             </small>
+            {fixLabel(i, lang) && (
+              <small>
+                {bm ? "Cadangan" : "Suggested fix"} · {fixLabel(i, lang)}
+              </small>
+            )}
           </div>
         </div>
       ))}
