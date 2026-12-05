@@ -3,6 +3,22 @@ import { type Issue } from "../schemas"
 import { explainIssue } from "./index"
 import { deadline, liveEnabled, structured } from "../extract/provider"
 const guidance = {
+  whoOrdered: [
+    "If a person placed the order on behalf of a company, ask whose name should appear on the invoice.",
+    "Jika seseorang membuat pesanan bagi pihak syarikat, tanya nama yang patut tertera pada invois.",
+  ],
+  billingName: [
+    "A WhatsApp display name may be a nickname. Use the billing name the buyer gives you.",
+    "Nama paparan WhatsApp mungkin nama panggilan. Gunakan nama untuk invois yang diberikan oleh pembeli.",
+  ],
+  unit: [
+    "If the price is for a box, use box as the unit and enter the number of boxes.",
+    "Jika harga adalah bagi sekotak, gunakan kotak sebagai unit dan masukkan bilangan kotak.",
+  ],
+  tax: [
+    "A receipt that lists only a final total does not tell you how much tax was charged.",
+    "Resit yang hanya memaparkan jumlah akhir tidak menyatakan amaun cukai yang dikenakan.",
+  ],
   source: [
     "Compare this field with the original order before confirming it.",
     "Bandingkan medan ini dengan pesanan asal sebelum mengesahkannya.",
@@ -22,9 +38,16 @@ const guidance = {
   none: ["", ""],
 }
 const selection = z.strictObject({
-  tips: z.array(z.enum(["source", "buyer", "amount", "route", "none"])),
+  tips: z.array(z.enum(["source", "buyer", "amount", "route", "whoOrdered", "billingName", "unit", "tax", "none"])),
 })
 function options(i: Issue): (keyof typeof guidance)[] {
+  if (i.code === "MISSING_REQUIRED_FIELD") {
+    if (i.field === "buyer.type") return ["whoOrdered", "none"]
+    if (i.field === "buyer.name") return ["billingName", "none"]
+    if (/^lines\.\d+\.unit$/.test(i.field)) return ["unit", "none"]
+    if (i.field === "totals.tax") return ["tax", "none"]
+  }
+  if (i.code === "LOW_CONFIDENCE") return ["none"]
   if (["MISSING_BUYER_TIN", "MISSING_BUYER_BRN"].includes(i.code))
     return ["buyer", "source", "none"]
   if (i.code === "TOTAL_MISMATCH") return ["amount", "source", "none"]

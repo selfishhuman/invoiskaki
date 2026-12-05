@@ -190,6 +190,14 @@ describe("live capture with a simulated provider", () => {
       extractRequest(js({ text: chat, source: "text" })),
     ).rejects.toMatchObject({ code: "AI_UNAVAILABLE" })
   })
+  it("offers a tax-specific tip and refuses a buyer-form tip for a missing tax amount", async () => {
+    const tax = { ...issue, code: "MISSING_REQUIRED_FIELD" as const, field: "totals.tax" }
+    network.mockResolvedValueOnce(answer({ tips: ["tax"] })).mockResolvedValueOnce(answer({ tips: ["buyer"] }))
+    const en = await explainLive([tax], "en", true)
+    expect(en.mode).toBe("live")
+    expect(en.explanations[0].text).toContain("only a final total")
+    expect(await explainLive([tax], "ms", true)).toEqual({ mode: "template", explanations: [explainIssue(tax, "ms")] })
+  })
   it("uses only reviewed explanations, preserves order and keeps private issue data out of OpenAI requests", async () => {
     network
       .mockResolvedValueOnce(answer({ tips: ["buyer"] }))

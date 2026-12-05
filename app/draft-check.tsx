@@ -2,7 +2,6 @@
 import { useEffect, useState } from "react"
 import { DraftRecord, SellerProfile, Validation } from "@/lib/schemas"
 
-import { explainIssue, fixLabel } from "@/lib/explain"
 import { ExplanationButton } from "./explanation-button"
 import { RequestPanel } from "./request-panel"
 import { ReviewTools } from "./review-tools"
@@ -88,30 +87,11 @@ export function DraftCheck({
       {result && (
         <ExplanationButton
           key={lang + record.revision + JSON.stringify(result.issues)}
+          draft={record.draft}
           issues={result.issues}
           lang={lang}
         />
       )}
-      {result?.issues.map((i, index) => (
-        <div className="row" key={i.code + "-" + i.field + "-" + index}>
-          <div>
-            <strong>{explainIssue(i, lang).text}</strong>
-            <small>
-              {bm
-                ? { error: "Ralat", warning: "Amaran", info: "Maklumat" }[
-                    i.severity
-                  ]
-                : i.severity}{" "}
-              · {i.field} · {i.code} · {i.rule}
-            </small>
-            {fixLabel(i, lang) && (
-              <small>
-                {bm ? "Cadangan" : "Suggested fix"} · {fixLabel(i, lang)}
-              </small>
-            )}
-          </div>
-        </div>
-      ))}
       <button type="button" onClick={() => again((n) => n + 1)}>
         {bm ? "Semak semula" : "Recheck draft"}
       </button>

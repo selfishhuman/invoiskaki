@@ -75,6 +75,12 @@ for (const language of ["EN", "BM"] as const) {
       for (const regime of ["full", "relaxation", "full"] as const) {
         await changeRegime(regime)
         await page.goto(review)
+        const reason = regime === "full"
+          ? (bm ? /Rejim penuh demo memerlukan pengenalan pembeli/ : /full demo regime requires buyer identification/)
+          : (bm ? /Pesanan ini layak untuk penyatuan/ : /order is eligible for consolidation/)
+        const row = page.locator(".row").filter({has: page.getByText(reason)})
+        await expect(row).toBeVisible()
+        await row.getByText(bm ? "Butiran semakan" : "Check details", {exact:true}).click()
         await expect(page.getByText(regime === "full" ? /OVER_10K_INDIVIDUAL/ : /CONSOLIDATION_ALLOWED/).first()).toBeVisible()
         await expect(page.getByRole("button", { name: bm ? "Hantar demo" : "Submit demo" })).toHaveCount(0)
       }
