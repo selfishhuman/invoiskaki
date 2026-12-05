@@ -34,6 +34,9 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | A | GET/POST drafts, GET/PUT drafts/[id] | List summaries with buyer type, amount, timestamps, route, needsAction, first blocking reason and optional mock reference (no buyer identifiers or raw input), create from {draft}, fetch record, save {revision,draft,confirmed}. Return current record on success |
 | A | POST validate | {draft,seller,confirmed?} → {issues,route,ready,requestFields}. Submit always reloads trusted data |
 | B2 | POST drafts/[id]/review | Revision plus one action. Fix accepts the issue code and field, then computes the current patch on the server. Edit saves one allowlisted field. Confirm records the reviewed value for a current low-confidence field. Return the saved draft or a conflict. |
+| B2 | POST drafts/[id]/retry | Given the current rejected revision, atomically archive its result and open the next editable revision under the same invoice number. No automatic send. |
+| B2 | GET drafts/[id]/attempts and GET drafts/[id]/attempts/[revision] | Previous rejection summaries or the read-only original record. Use the PDF endpoint with attempt set to its archived revision for the original PDF. |
+| B2 | POST drafts/[id]/retry/supplier | Update one invoice-specific supplier TIN, BRN or MSIC with revision checking. An unrelated shared-profile edit alone cannot authorize resubmission. A retry requires a changed invoice payload and an explicit submit. |
 | B2 | GET drafts/[id]/receipt | Returns the synthetic receipt only for a draft captured from the matching example. Original capture metadata survives correction. |
 | C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. See [C1 limits and exact-match rules](extraction.md). 503 on unknown cache input |
 | C | POST explain | {issues,lang} → {explanations}. lang is ms or en |

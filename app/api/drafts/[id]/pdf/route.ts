@@ -3,10 +3,12 @@ import { draftId, handle, json } from "@/lib/http"
 import { AppError } from "@/lib/errors"
 import { Language } from "@/lib/schemas"
 import { invoicePDF } from "@/lib/pdf/invoice"
+import { invoiceSeller } from "@/lib/mock/store"
 import { withStore } from "@/lib/store"
 export const runtime = "nodejs"
 const options = z.strictObject({
   lang: Language.default("en"),
+  attempt: z.coerce.number().int().positive().optional(),
   view: z.enum(["inline", "download", "preview"]).default("inline"),
 })
 export function GET(
@@ -22,8 +24,11 @@ export function GET(
       throw new AppError(400, "PDF_OPTIONS", "Unsupported PDF options.")
     const { lang, view } = parsed.data
     const { record, seller } = withStore((s) => {
-      const record = s.get(id)
-      return { record, seller: record.snapshot?.seller ?? s.seller() }
+      const record =
+        parsed.data.attempt === undefined
+          ? s.get(id)
+          : s.archived(id, parsed.data.attempt)
+      return { record, seller: invoiceSeller(record, s.seller()) }
     })
     const { bytes, filename, pages } = await invoicePDF(record, seller, lang)
     if (view === "preview")

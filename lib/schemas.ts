@@ -108,6 +108,10 @@ export const Status = z.enum([
 const value = z.union([z.string(), z.number(), z.boolean(), z.null()])
 const confirmed = z.record(Field, z.union([value, editableAddress]))
 export const SubmissionSnapshot = z.strictObject({
+  documentHash: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   draft: CompleteOrder,
   seller: SellerProfile,
   invoiceNo: required,
@@ -129,6 +133,10 @@ export const DraftRecord = z.strictObject({
   createdAt: timestamp,
   updatedAt: timestamp,
   snapshot: SubmissionSnapshot.optional(),
+  retryOf: revision.optional(),
+  retrySupplier: SellerProfile.pick({ tin: true, brn: true, msic: true })
+    .partial()
+    .optional(),
   capture: z
     .strictObject({ total: sen.optional(), receipt04: z.boolean() })
     .optional(),
@@ -233,6 +241,21 @@ export const ExtractInput = z.union([
 ])
 export const ExtractResult = CreateDraft
 export const SubmitInput = z.strictObject({ revision })
+export const RetrySupplierInput = z.strictObject({
+  revision,
+  field: z.enum(["tin", "brn", "msic"]),
+  value: required,
+})
+export const Attempts = z.array(
+  z.strictObject({
+    revision,
+    submittedAt: timestamp,
+    validatedAt: timestamp.optional(),
+    submissionUID: required.optional(),
+    uuid: required.optional(),
+    reason: required.optional(),
+  }),
+)
 export const SubmissionStatus = z.strictObject({
   status: Status,
   submissionUID: required.optional(),

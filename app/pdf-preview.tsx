@@ -64,11 +64,13 @@ export function PdfPreview({
   bm,
   disabled,
   valid,
+  attempt,
 }: {
   id: string
   bm: boolean
   disabled: boolean
   valid: boolean
+  attempt?: number
 }) {
   const dlg = useRef<HTMLDialogElement>(null),
     [open, setOpen] = useState(false),
@@ -95,7 +97,12 @@ export function PdfPreview({
     setError("")
     setFallback(false)
     api(
-      "drafts/" + id + "/pdf?lang=" + (bm ? "ms" : "en") + "&view=preview",
+      "drafts/" +
+        id +
+        "/pdf?lang=" +
+        (bm ? "ms" : "en") +
+        "&view=preview" +
+        (attempt === undefined ? "" : "&attempt=" + attempt),
       Preview,
       "GET",
       undefined,
@@ -120,7 +127,7 @@ export function PdfPreview({
       ac.abort()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [open, id, bm, retry])
+  }, [open, id, bm, retry, attempt])
   function close() {
     setOpen(false)
     setData(undefined)

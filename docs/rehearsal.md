@@ -1,6 +1,6 @@
 # Team rehearsal
 
-Use this candidate for the three core journeys. It combines the B2 receipt corrections from `d733389` with the language and touch-target fixes originally released in `c87f5d2`. Rejected-submission retry is a separate development branch. The earlier [QA release](https://github.com/selfishhuman/invoiskaki/releases/tag/qa-c87f5d2) is a fallback without the B2 editor.
+This build includes the B2 receipt editor, mobile link and language fixes, and [rejected-submission retry](rejected-retry.md). The [previous rehearsal release](https://github.com/selfishhuman/invoiskaki/releases/tag/rehearsal-48113d8) remains available as a fallback without retry.
 
 ## Start a fresh demo
 
@@ -22,13 +22,13 @@ For the other fixtures, test both identifiers on 02, use the [receipt correction
 
 ## Evidence and outstanding work
 
-The kit, strict typecheck, 71 unit tests and production build passed in a fresh rehearsal checkout. Each of the 17 browser scenarios passed in Chrome and Edge at 390 px, including six new English and BM pitch scenarios. The independent all-fixture audit passed 21 regression checks and six simulator checks. It found no overflow or undersized visible links on the seller screens it measured.
+For the previous rehearsal build, 71 unit tests and 17 browser scenarios in each of Chrome and Edge passed. See the current private release notes for the retry build's test results.
 
 | Owner | Remaining check |
 |---|---|
 | [StickBide · mobile QA](https://github.com/selfishhuman/invoiskaki/issues/11) | Test a physical phone on the trusted network. Try the native share sheet, cancel without sending, then open the PDF and check the resized links. Record device, browser, language and build. |
 | [azurekso42 · integration](https://github.com/selfishhuman/invoiskaki/issues/12) | Repeat the consent-to-PDF flow and the stale/cancelled RM265 to RM255 correction. Record expected and actual results on the candidate commit. |
 | [GlennLeeWenHan · pitch and UI research](https://github.com/selfishhuman/invoiskaki/issues/13) | Time the pitch on this build, confirm the organizer's submission requirements and identify any wording that needs a lead fix. |
-| selfishhuman · lead | Triage findings, integrate the separately tested retry work when ready and rerun the suite before selecting the final demo commit. |
+| selfishhuman · lead | Triage findings on the integrated retry build and select the final demo commit after device validation. |
 
 Both automated browser runs used Chromium on Windows and separate browser contexts for the two parties. Physical iOS/Android, venue Wi-Fi, native sharing, team sign-off and judge access are still open. No live filing or customer sharing took place.
