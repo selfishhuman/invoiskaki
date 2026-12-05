@@ -74,6 +74,8 @@ export const Field = z
 const fields = z.array(Field).max(4096)
 export const OrderDraft = z.strictObject({
   source: Source,
+  individualRequested: z.boolean().optional(),
+  restrictedActivity: z.boolean().optional(),
   buyer: Buyer,
   lines: z
     .array(

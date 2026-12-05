@@ -15,7 +15,7 @@ Use Node 24 and npm. From the project root run `npm ci`, then `npm run dev`. Ope
 - PUT /api/drafts/{id} takes revision, draft and confirmed. Confirmations map a field path to its checked value. A changed value loses confirmation. A stale revision returns 409. Reload and reconcile before retrying.
 - GET /api/seller returns the synthetic seller. PATCH takes a nonempty subset of profile fields. A supplied address must be complete.
 - Send JSON. Errors use {error:{code,message}}. Invalid input returns 400, missing drafts 404 and unsupported content types 415. Responses disable caching.
-- Validation, extraction, explanations, buyer requests, buyer forms, status, PDF and both mock endpoints return 503. No invoice leaves the server. Drafts stay undecided. Implement rule decisions next in A2. See [contract](contract.md) and [tickets](../PROMPTS.md).
+- At the A1 baseline, validation, extraction, explanations, buyer requests, buyer forms, status, PDF and both mock endpoints return 503. No invoice leaves the server. Drafts stay undecided. On the A2 branch see the [validation guide](validation.md). See [contract](contract.md) and [tickets](../PROMPTS.md).
 - Shared schemas live in lib/schemas.ts and lib/fixture-schema.ts. Use lib/money.ts for integer sen. D3 will use pdf-lib. It is installed for the later PDF work.
 - Node's built-in SQLite stores the profile, sequences and drafts under ignored .data/invoiskaki.sqlite. A write transaction covers the revision check and update. Set INVOISKAKI_DATA_DIR to a separate private directory for isolated runs. Keep a single persistent local server. Do not publish seller routes without authentication.
 
