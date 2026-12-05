@@ -2,7 +2,7 @@
 import Link from "next/link"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { z } from "zod"
-import { DraftRecord, Summary } from "@/lib/schemas"
+import { DraftRecord, RequestHistory, Summary } from "@/lib/schemas"
 import { PdfPreview } from "./pdf-preview"
 import { formatRM } from "@/lib/money"
 import { counts, searchLedger } from "@/lib/ledger"
@@ -12,27 +12,39 @@ const list = z.array(Summary)
 export function HomeCounts() {
   const { bm, epoch, setQuery, setFilter, setSelectedInvoiceId, scroll, ledgerListScroll } = useShell()
   const rows = useResource("drafts", list, epoch)
-  if (!rows.data) return <LoadState {...rows} />
-  const c = counts(rows.data)
+  const history = useResource("requests", RequestHistory, epoch)
+  const pending = history.data?.filter(request => request.state === "pending")
+  const c = rows.data && counts(rows.data)
+  const draftCount = rows.data && searchLedger(rows.data, "", "draft").length
+  function openLedger(filter: "action" | "draft") {
+    setFilter(filter)
+    setQuery("")
+    setSelectedInvoiceId("")
+    scroll.current = 0
+    ledgerListScroll.current = 0
+  }
   return (
-    <section className="stats">
-      <div>
-        <strong>{c.today}</strong>
-        <span>{bm ? "Dicipta hari ini" : "Created today"}</span>
+    <section className="home-actions" aria-labelledby="home-heading">
+      <h1 id="home-heading">{bm ? "Ringkasan invois" : "Invoice overview"}</h1>
+      {c && <small>{bm ? "Dicipta hari ini" : "Created today"} · {c.today}</small>}
+      <div className="home-tiles">
+        <Link href="/invoices" onClick={() => openLedger("action")}>
+          <strong>{c?.action ?? "—"}</strong>{bm ? "Perlu tindakan" : "Needs action"} ↗
+        </Link>
+        <Link href="/invoices" onClick={() => openLedger("draft")}>
+          <strong>{draftCount ?? "—"}</strong>{bm ? "Lihat & edit draf" : "View & Edit Drafts"} ↗
+        </Link>
       </div>
-      <Link
-        href="/invoices"
-        onClick={() => {
-          setFilter("action")
-          setQuery("")
-          setSelectedInvoiceId("")
-          scroll.current = 0
-          ledgerListScroll.current = 0
-        }}
-      >
-        <strong>{c.action} ↗</strong>
-        <span>{bm ? "Perlu tindakan" : "Needs action"}</span>
-      </Link>
+      {!rows.data && <LoadState {...rows}/>}
+      <details className="pending-orders">
+        <summary>{bm ? "Permintaan pembeli menunggu" : "Pending buyer requests"} · {pending?.length ?? "—"}</summary>
+        {!pending ? <LoadState {...history}/> : pending.length === 0
+          ? <p>{bm ? "Tiada permintaan menunggu." : "No pending buyer requests."}</p>
+          : pending.map(request => <Link key={request.requestId} href={"/review/" + request.draftId}>
+            {request.invoiceNo} · {request.fields.map(field => field === "buyer.tin" ? "TIN" : "BRN").join(" + ")} →
+          </Link>)}
+      </details>
+      <a className="primary home-capture" href="#capture-order">{bm ? "＋ Rakam pesanan baharu" : "＋ Capture a new order"}</a>
     </section>
   )
 }

@@ -110,8 +110,9 @@ export function Workspace({ sources }: { sources: Record<string, string> }) {
   }
   return (
     <>
+      <HomeCounts />
       <div className="capture-workbench">
-        <div className="capture-title"><h1>{bm ? "Rakam pesanan" : "Capture an order"}</h1></div>
+        <div className="capture-title"><h2>{bm ? "Rakam pesanan" : "Capture an order"}</h2></div>
         <section className="source-pane" aria-label={bm ? "Pratonton sumber" : "Source preview"}>
           <div className="source-label"><span>{sampleReceipt ? (bm ? "Resit contoh" : "Sample receipt") : (bm ? "Dokumen sumber" : "Source document")}</span><span>{sampleReceipt ? (bm ? "Tulisan tangan" : "Handwritten") : mode === "sample" ? (bm ? "Contoh" : "Sample") : mode === "paste" ? "WhatsApp" : (bm ? "Fail tempatan" : "Local file")}</span></div>
           <div className="source-stage">
@@ -137,7 +138,7 @@ export function Workspace({ sources }: { sources: Record<string, string> }) {
           </div>
           {message && <p role="alert" className="notice">{t[message]}</p>}
         </section>
-        <section className="card capture">
+        <section id="capture-order" tabIndex={-1} className="card capture">
           <h2>{bm ? "Sumber pesanan lain" : "Other order sources"}</h2>      <p>
         {live
           ? bm
@@ -280,7 +281,7 @@ export function Workspace({ sources }: { sources: Record<string, string> }) {
         <aside className="workspace-overview">
           <section className="card">
             <h2>{bm ? "Ringkasan" : "Overview"}</h2>
-            <HomeCounts />
+
             <Link href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</Link>
             <Profile />
           </section>
