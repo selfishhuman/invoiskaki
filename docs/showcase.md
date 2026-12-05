@@ -22,3 +22,5 @@ Glenn owns the narrative and Q&A. Selfishhuman owns the technical claims, the se
 ## Rehearsal agreement
 
 Glenn posts the timed run, one redacted fallback recording or set of screenshots, and unresolved questions on issue #13. Selfishhuman confirms the technical claims and reports the live-credit outcome separately. If the phone cannot reach the buyer gateway, use a separate browser context on the laptop and disclose the substitution. Offline samples need the local server. No API key or internet connection is needed for the three-minute walkthrough.
+
+For the consolidated sales demonstration, follow [the three-minute batch walkthrough](consolidation-qa.md). Use two fixture 05 orders to show RM1,200 in one mock invoice.

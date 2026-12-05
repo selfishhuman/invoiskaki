@@ -8,6 +8,7 @@ import { formatRM } from "@/lib/money"
 import { IMAGE_BYTES, TEXT_BYTES } from "@/lib/extract/limits"
 import { api, useResource } from "./client"
 import { Profile, LoadState, useShell } from "./shell"
+import Link from "next/link"
 import { HomeCounts } from "./ledger"
 import { useLive } from "./use-live"
 import { copy } from "./copy"
@@ -237,6 +238,7 @@ export function Workspace() {
           <section className="card">
             <h2>{bm ? "Ringkasan" : "Overview"}</h2>
             <HomeCounts />
+            <Link href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</Link>
             <Profile />
           </section>
           <p className="steps">

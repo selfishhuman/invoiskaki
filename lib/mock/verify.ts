@@ -130,6 +130,7 @@ type Exam = { rejected: string } | { result: string | null }
 export function examine(
   entry: z.infer<typeof Envelope>["documents"][number],
   now: Date,
+  consolidated = false,
 ): Exam {
   if (entry.format !== "JSON") return { rejected: "UNSUPPORTED_FORMAT" }
   if (entry.document.length > 4 * Math.ceil(MAX_DOC / 3))
@@ -169,7 +170,7 @@ export function examine(
         !/^[A-Z]{1,2}\d{6,14}$/.test(tin) ||
         (brn !== undefined && !/^\d{12}$/.test(brn)) ||
         (nric !== undefined && !/^\d{12}$/.test(nric)) ||
-        (tin === "EI00000000010" && (!nric || brn || isSupplier)) ||
+        (tin === "EI00000000010" && (!nric || brn || isSupplier) && !(consolidated && !isSupplier && ids.size === 1 && p.PartyLegalEntity[0].RegistrationName[0]._ === "General Public")) ||
         (isSupplier &&
           (!brn || !p.IndustryClassificationCode || !p.PostalAddress))
       )

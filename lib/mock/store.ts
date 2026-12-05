@@ -1,4 +1,5 @@
-import { randomBytes } from "node:crypto"
+import { BatchSelection, eligible, Queue } from "../batch"
+import { randomUUID, randomBytes } from "node:crypto"
 import type { DatabaseSync } from "node:sqlite"
 import { z } from "zod"
 import { AppError } from "../errors"
@@ -59,7 +60,7 @@ export function mockOperations(
   read: (id: string) => DraftRecord,
   seller: () => SellerProfile,
 ) {
-  function receive(input: z.infer<typeof Envelope>, now: Date) {
+  function receive(input: z.infer<typeof Envelope>, now: Date, consolidated = false) {
     mockOnly()
     const parsed = Envelope.safeParse(input)
     if (!parsed.success)
@@ -93,7 +94,7 @@ export function mockOperations(
       +now,
     )
     for (const entry of parsed.data.documents) {
-      const check = examine(entry, now)
+      const check = examine(entry, now, consolidated)
       if ("rejected" in check) {
         bad.push({
           invoiceCodeNumber: entry.codeNumber,
@@ -166,10 +167,20 @@ export function mockOperations(
       r.updatedAt = d.dateTimeValidated!
       r.revision++
       snap.validatedAt = d.dateTimeValidated
+      if (r.batch && r.status === "invalid") release(r, now)
       snap.mockReason = d.reason
       write(r)
     }
     return r
+  }
+  function release(r: DraftRecord, now: Date) {
+    for(const m of r.batch?.orders ?? []) {
+      const source=read(m.id)
+      if(source.batchId===r.id) write({...source,batchId:undefined,revision:source.revision+1,updatedAt:now.toISOString()})
+    }
+  }
+  function settleBatches(now:Date) {
+    for(const row of db.prepare("SELECT id FROM drafts WHERE json_extract(body,'$.batch') IS NOT NULL AND json_extract(body,'$.status')='submitted'").all()) refresh(String(row.id),now)
   }
   function status(r: DraftRecord) {
     return SubmissionStatus.parse({
@@ -192,6 +203,47 @@ export function mockOperations(
   }
   return {
     archived,
+    queue(now=new Date()) {
+      return tx(()=>{
+        settleBatches(now)
+        const profile=seller()
+        const orders=db.prepare("SELECT body FROM drafts WHERE json_extract(body,'$.status')='draft' ORDER BY rowid DESC").all().flatMap(row=>{
+          const q=eligible(DraftRecord.parse(JSON.parse(String(row.body))),profile,now)
+          return q ? [q] : []
+        })
+        return Queue.parse({orders})
+      })
+    },
+    submitBatch(input:z.infer<typeof BatchSelection>,now=new Date()) {
+      return tx(()=>{
+        mockOnly()
+        settleBatches(now)
+        const {month,orders}=BatchSelection.parse(input), profile=seller(), stamp=now.toISOString()
+        const records=orders.map(m=>read(m.id))
+        const members=records.map((r,i)=>{
+          const q=eligible(r,profile,now)
+          if(!q || q.revision!==orders[i].revision || q.day.slice(0,7)!==month)
+            throw new AppError(409,"BATCH_CHANGED","Reload the queue and review the selected orders.")
+          return q
+        })
+        const total=members.reduce((v,m)=>v+m.total,0), lines=records.flatMap(r=>r.draft.lines)
+        if(!Number.isSafeInteger(total)||lines.length>1000) throw new AppError(422,"BATCH_LIMIT","Choose fewer orders.")
+        const year=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kuala_Lumpur",year:"numeric"}).format(now)
+        const seq=db.prepare("INSERT INTO sequences VALUES(?,1) ON CONFLICT(year) DO UPDATE SET n=n+1 RETURNING n").get(year)
+        const invoiceNo="INV-"+year+"-"+String(seq!.n).padStart(4,"0")
+        const draft=CompleteOrder.parse({source:"text",buyer:{type:"individual",name:"General Public",tin:"EI00000000010"},lines,totals:{currency:"MYR",subtotal:total,tax:0,total},issueDate:stamp,confidence:{}})
+        const snap=SubmissionSnapshot.parse({seller:profile,invoiceNo,draft,submittedAt:stamp})
+        const entry=wrapUBL(buildUBL(snap),invoiceNo), receipt=receive({documents:[entry]},now,true)
+        snap.documentHash=entry.documentHash
+        snap.submissionUID=receipt.submissionUID
+        snap.uuid=receipt.acceptedDocuments[0]?.uuid
+        snap.mockReason=receipt.rejectedDocuments[0]?.error.code
+        const r=DraftRecord.parse({id:randomUUID(),invoiceNo,revision:1,status:snap.uuid?"submitted":"invalid",route:"consolidation",batch:{month,orders:members},draft,confirmed:{},derivedFields:[],createdAt:stamp,updatedAt:stamp,snapshot:snap})
+        db.prepare("INSERT INTO drafts VALUES(?,?,?)").run(r.id,r.invoiceNo,JSON.stringify(r))
+        if(snap.uuid) for(const source of records) write({...source,route:"consolidation",batchId:r.id,revision:source.revision+1,updatedAt:stamp})
+        return r
+      })
+    },
     correctSupplier: (
       id: string,
       input: z.infer<typeof RetrySupplierInput>,
@@ -264,7 +316,7 @@ export function mockOperations(
             "STALE_REVISION",
             "Reload the latest invoice.",
           )
-        if (r.status !== "invalid" || !r.snapshot)
+        if (r.batch || r.status !== "invalid" || !r.snapshot)
           throw new AppError(
             409,
             "NOT_REJECTED",
@@ -309,7 +361,7 @@ export function mockOperations(
         mockOnly()
         const r = read(id),
           profile = invoiceSeller(r, seller())
-        if (r.revision !== revision || r.status !== "draft" || r.snapshot)
+        if (r.batchId || r.revision !== revision || r.status !== "draft" || r.snapshot)
           throw new AppError(
             409,
             "STALE_OR_LOCKED",

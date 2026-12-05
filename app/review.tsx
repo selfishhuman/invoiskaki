@@ -18,7 +18,7 @@ export function Review({ id }: { id: string }) {
       <Link href="/invoices" className="back" scroll={false}>
         ← {bm ? "Semua invois" : "All invoices"}
       </Link>
-      {r.data ? <Editor key={id} initial={r.data} /> : <LoadState {...r} />}
+      {r.data?.batchId ? <section className="card"><h1>{r.data.invoiceNo}</h1><p>{bm ? "Pesanan ini termasuk dalam invois penyatuan." : "This order is included in a consolidated invoice."}</p><Link href={"/review/"+r.data.batchId}>{bm ? "Lihat kelompok" : "View batch"} →</Link></section> : r.data ? <Editor key={id} initial={r.data} /> : <LoadState {...r} />}
     </section>
   )
 }
@@ -187,6 +187,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
     <>
       <div className="eyebrow">{bm ? "02 / SEMAK" : "02 / CHECK"}</div>
       <h1>{record.invoiceNo}</h1>
+      {record.batch && <section className="card"><h2>{bm?"Invois penyatuan":"Consolidated invoice"}</h2><p>{record.batch.month} · {record.batch.orders.length} {bm?"pesanan":"orders"} · {amount(record.draft.totals.total)}</p><details><summary>{bm?"Pesanan terpilih":"Selected orders"}</summary>{record.batch.orders.map(m=><p key={m.id}><Link href={"/review/"+m.id}>{m.invoiceNo}</Link> · {amount(m.total)}</p>)}</details><Link href="/consolidation">{bm?"Senarai penyatuan":"Consolidation queue"} →</Link></section>}
       <PdfPreview
         id={record.id}
         bm={bm}
@@ -256,7 +257,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
               {bm ? "Sebab" : "Reason"} · {record.snapshot.mockReason}
             </p>
           )}
-          {record.status === "invalid" && (
+          {record.status === "invalid" && !record.batch && (
             <>
               <p>{reasonHint(record.snapshot?.mockReason, bm)}</p>
               <p>

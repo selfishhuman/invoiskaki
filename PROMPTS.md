@@ -70,7 +70,7 @@ Done when draft and mock-valid exports open on a phone, a multi-page order has n
 ## A3 · Integrate and rehearse
 Branch `a/a3-rehearsal` · After all core tickets
 
-Run the full acceptance matrix from a clean clone in cache mode. Exercise phone and laptop, consent and expiry, unsupported sharing, server-side blocks and PDF accuracy. Record actual results, remaining limitations and exact demo startup steps. Assign regressions to their owners. Freeze features and prepare fresh drafts.
+Include [the consolidation queue walkthrough](docs/consolidation-qa.md) for the monthly selection, single simulator document, source locks, ledger filter and frozen PDF. Run the full acceptance matrix from a clean clone in cache mode. Exercise phone and laptop, consent and expiry, unsupported sharing, server-side blocks and PDF accuracy. Record actual results, remaining limitations and exact demo startup steps. Assign regressions to their owners. Freeze features and prepare fresh drafts.
 
 Done when the build and tests pass, core journeys are demonstrated in BM and EN, and the team can repeat the demo without credentials. Report any untested device or flow explicitly.
 

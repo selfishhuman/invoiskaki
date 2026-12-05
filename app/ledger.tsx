@@ -107,6 +107,7 @@ export function Ledger() {
               ["action", "Needs action", "Perlu tindakan"],
               ["draft", "Drafts", "Draf"],
               ["valid", "Valid", "Sah"],
+              ["consolidated", "Consolidated", "Disatukan"],
             ] as const
           ).map(([v, en, ms]) => (
             <button
@@ -175,7 +176,7 @@ export function Ledger() {
                 >
                   <div className="row-head">
                     <strong>
-                      {row.buyerName ||
+                      {row.isBatch ? (bm?"Invois penyatuan":"Consolidated invoice") : row.buyerName ||
                         (bm ? "Pembeli tanpa nama" : "Unnamed buyer")}
                     </strong>
                     <b>{row.total === undefined ? "—" : formatRM(row.total)}</b>
@@ -194,12 +195,12 @@ export function Ledger() {
                   <small>
                     {type[i]} · {route[i]}
                   </small>
-                  <span className={"pill " + state}>{labels[state][i]}</span>{" "}
+                  <span className={"pill " + state}>{row.batchId ? (bm?"Termasuk dalam kelompok":"Included in batch") : labels[state][i]}</span>{" "}
                   <span>
                     {row.reason
                       ? reasons[row.reason][i]
                       : (row.mockRef ??
-                        (row.route === "consolidation"
+                        (row.route === "consolidation" && !row.batchId && !row.isBatch
                           ? reasons.CONSOLIDATION_ALLOWED[i]
                           : ""))}
                   </span>

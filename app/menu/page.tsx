@@ -14,6 +14,7 @@ export default function Menu() {
       <h1>Menu</h1>
       <div className="columns">
         <section className="card guide">
+          <Link className="back" href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</Link>
           <h2>{bm ? "Tetapan demo" : "Demo settings"}</h2>
           <Profile />
           <label>

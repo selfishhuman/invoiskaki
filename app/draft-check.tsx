@@ -84,6 +84,7 @@ export function DraftCheck({
                   ? "Semakan diperlukan."
                   : "Review required."}
       </p>
+      {result?.route === "consolidation" && <a className="back" href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</a>}
       {result && (
         <ExplanationButton
           key={lang + record.revision + JSON.stringify(result.issues)}
