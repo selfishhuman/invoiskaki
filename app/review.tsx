@@ -30,6 +30,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
     [message, notify] = useState<"stale" | "savedOk" | "error">()
   const d = record.draft
   const locked = record.status !== "draft"
+  const [reviewing, setReviewing] = useState(false)
   const sending = useRef(false)
   const [submitError, setSubmitError] = useState("")
   const [attempt, retryStatus] = useState(0)
@@ -82,7 +83,13 @@ function Editor({ initial }: { initial: DraftRecord }) {
     }
   }, [record.id, record.status, attempt])
   async function submit() {
-    if (locked || busy || sending.current || name !== (d.buyer.name ?? ""))
+    if (
+      locked ||
+      busy ||
+      reviewing ||
+      sending.current ||
+      name !== (d.buyer.name ?? "")
+    )
       return
     sending.current = true
     load(true)
@@ -104,6 +111,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
       // Leave the seller's unsaved edit and its base revision intact for conflict handling.
       if (
         busy ||
+        reviewing ||
         name !== (record.draft.buyer.name ?? "") ||
         next.revision <= record.revision
       )
@@ -111,7 +119,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
       setRecord(next)
       setName(next.draft.buyer.name ?? "")
     },
-    [name, busy, record],
+    [name, busy, record, reviewing],
   )
   async function save() {
     load(true)
@@ -211,7 +219,14 @@ function Editor({ initial }: { initial: DraftRecord }) {
           lang={lang}
           onFresh={onFresh}
           submit={submit}
-          canSubmit={!busy && name === (d.buyer.name ?? "")}
+          canSubmit={!busy && !reviewing && name === (d.buyer.name ?? "")}
+          onReviewBusy={setReviewing}
+          onReviewed={(next) => {
+            setRecord(next)
+            setName(next.draft.buyer.name ?? "")
+            notify("savedOk")
+            setSubmitError("")
+          }}
         />
       )}
       <form
