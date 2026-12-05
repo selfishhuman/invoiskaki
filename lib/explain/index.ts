@@ -158,12 +158,16 @@ export function buyerMessage(
   lang: Lang,
 ) {
   const total = amount(record.draft.totals.total)
-  const url = URL.parse(formUrl)
+  let url: URL
+  try {
+    url = new URL(formUrl)
+  } catch {
+    return null
+  }
   if (
     record.draft.buyer.type !== "business" ||
     !total ||
     !/^INV-\d{4}-\d{4,}$/.test(record.invoiceNo) ||
-    !url ||
     !["http:", "https:"].includes(url.protocol) ||
     url.username ||
     url.password ||
