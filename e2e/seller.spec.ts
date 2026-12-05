@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { captureTrigger, openCapture, pasteFixture } from "./capture"
 
 test("390px · keyboard capture, ledger search, bilingual review and direct links", async ({
   page,
@@ -12,22 +13,52 @@ test("390px · keyboard capture, ledger search, bilingual review and direct link
   ).toBeFocused()
   await page.keyboard.press("Enter")
   await expect(page.locator("main")).toBeFocused()
-  await expect(page.getByRole("button", { name: "Snap order" })).toBeVisible()
+  const trigger = captureTrigger(page)
+  const capture = page.getByRole("dialog", { name: "Capture an order" })
+  await expect(capture).toBeHidden()
+  await page.evaluate(() => window.scrollTo(0, 96))
+  await trigger.scrollIntoViewIfNeeded()
+  const homeUrl = page.url()
+  const homeScroll = await page.evaluate(() => scrollY)
+  expect(homeScroll).toBeGreaterThan(0)
+  await trigger.evaluate((element) => (element as HTMLButtonElement).focus({ preventScroll: true }))
+  await page.keyboard.press("Enter")
+  await expect(capture).toBeVisible()
+  await expect(page).toHaveURL(homeUrl)
+  expect(page.context().pages()).toHaveLength(1)
+  await capture.getByRole("button", { name: "Close" }).click()
+  await expect(capture).toBeHidden()
+  await expect(trigger).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(homeScroll)
+  await page.keyboard.press("Enter")
+  await expect(capture).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(capture).toBeHidden()
+  await expect(trigger).toBeFocused()
+  expect(await page.evaluate(() => scrollY)).toBe(homeScroll)
+  await openCapture(page)
+  await expect(capture.getByRole("button", { name: "Snap order" })).toBeVisible()
   await expect(page.locator('input[capture="environment"]')).toHaveAttribute(
     "accept",
     "image/png,image/jpeg",
   )
   const create = page.getByRole("button", { name: /Create draft/ })
-  await expect(
-    page.getByRole("radio", { name: /Corporate HR lunch/ }),
-  ).toBeChecked()
+  await expect(capture.getByRole("button", { name: "Sample orders" })).toHaveCount(0)
+  await expect(capture.getByRole("radio")).toHaveCount(0)
+  await expect(create).toBeDisabled()
+  await capture.getByRole("textbox", { name: "Order text" }).fill("Synthetic offline cache miss.")
+  await create.click()
+  await expect(capture.getByRole("alert")).toContainText("New orders need live capture.")
+  await pasteFixture(page)
   await create.focus()
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/review\/[\da-f-]+$/)
   await expect(page.getByText("Ready for the next step.")).toBeVisible()
-  await page.getByRole("link", { name: "InvoisKaki", exact: true }).click()
-  await page.getByRole("radio", { name: /Ahmad Catering/ }).check()
+  await page.getByRole("navigation").getByRole("link", { name: "Home", exact: true }).click()
+  await openCapture(page)
+  await pasteFixture(page, "06-ahmad-tin-only")
   await create.click()
+  await page.getByText("Review required.", { exact: true }).click()
   await expect(page.getByText("Ask the company for its TIN.")).toBeVisible()
   const expectedUrl = page.url(),
     ref = await page.getByRole("heading", { level: 1 }).innerText()
@@ -41,6 +72,7 @@ test("390px · keyboard capture, ledger search, bilingual review and direct link
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(expectedUrl)
   await page.getByRole("button", { name: "BM", exact: true }).click()
+  await page.getByText("Semakan diperlukan.", { exact: true }).click()
   await expect(page.getByText("TIN syarikat diperlukan")).toBeVisible()
   await page.getByRole("link", { name: "Semua invois" }).click()
   await expect(search).toHaveValue("ahmad")
@@ -49,7 +81,7 @@ test("390px · keyboard capture, ledger search, bilingual review and direct link
   ).toHaveAttribute("aria-pressed", "true")
   await search.fill("missing-order")
   await expect(page.getByText(/Tiada padanan/)).toBeVisible()
-  for (const nav of ["Invois", "Panduan", "Menu", "Utama"]) {
+  for (const nav of ["Invois", "Panduan LHDN", "Utama"]) {
     await page
       .getByRole("navigation")
       .getByRole("link", { name: nav, exact: true })
@@ -77,13 +109,14 @@ test("seller setting, request history and manifest work, offline screen is priva
   await expect
     .poll(async () => (await (await request.get("/api/seller")).json()).regime)
     .toBe("relaxation")
+  await page.getByRole("link", { name: "Back", exact: true }).click()
   await page
     .getByRole("navigation")
-    .getByRole("link", { name: "Rules" })
+    .getByRole("link", { name: "LHDN Rules" })
     .click()
   await expect(page.getByLabel("Demo regime")).toHaveValue("relaxation")
   await page.getByLabel("Demo regime").selectOption("full")
-  await page.getByRole("navigation").getByRole("link", { name: "Menu" }).click()
+  await page.getByRole("link", { name: "Menu", exact: true }).click()
   await expect(
     page.getByRole("status").filter({ hasText: /\d+ requests/ }),
   ).toBeVisible()

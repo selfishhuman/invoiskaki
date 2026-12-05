@@ -1,35 +1,31 @@
 "use client"
-import { useShell, Profile } from "../shell"
+import { useShell, Profile, LanguagePicker } from "../shell"
 import { useResource } from "../client"
 import Link from "next/link"
 import { RequestHistory } from "@/lib/schemas"
 export default function Menu() {
-  const { bm, language } = useShell(),
+  const { bm } = useShell(),
     r = useResource("requests", RequestHistory)
   return (
     <>
-      <div className="eyebrow">{bm ? "RUANG PENJUAL" : "SELLER WORKSPACE"}</div>
-      <h1>Menu</h1>
-      <div className="columns">
-        <section className="card guide">
+      <h1 className="wordmark">Invois<span>Kaki</span></h1>
+      <p>{bm ? "Tetapan dan aliran kerja" : "App settings and workflows"}</p>
+      <div className="menu-panels">
+        <Link href="/consolidation" className="workflow amber"><span><strong>{bm ? "Senarai penyatuan" : "Consolidation Queue"}</strong><small>{bm ? "Jualan bulanan yang layak" : "Eligible monthly sales"}</small></span><span aria-hidden="true">›</span></Link>
+        <a href="#buyer-requests" className="workflow green"><strong>{bm ? "Pautan TIN pembeli" : "TIN Request Links"}</strong><span aria-hidden="true">›</span></a>
+        <div className="workflow cache-setting">
+          <span><strong>{bm ? "Mod cache demo" : "Demo Cache Mode"}</strong><small>{bm ? "Gunakan contoh tempatan luar talian" : "Use offline sample fixtures"}</small></span>
+          <span className="cache-state">{bm ? "Aktif" : "On"}</span>
+        </div>
+        <div className="workflow language-setting">
+          <span><strong>{bm ? "Bahasa" : "Language"}</strong><small>{bm ? "Bahasa paparan aplikasi" : "App display language"}</small></span>
+          <LanguagePicker />
+        </div>
+        <section className="card guide" id="seller-settings">
           <h2>{bm ? "Tetapan demo" : "Demo settings"}</h2>
           <Profile />
-          <label>
-            {bm ? "Bahasa paparan" : "Display language"}{" "}
-            <select
-              value={bm ? "ms" : "en"}
-              onChange={(e) => language(e.target.value === "ms" ? "ms" : "en")}
-            >
-              <option value="en">English</option>
-              <option value="ms">Bahasa Melayu</option>
-            </select>
-          </label>
-          <h2>{bm ? "Mod cache" : "Cache mode"}</h2>
-          <p>
-            {bm
-              ? "Aktif. Pelayan memadankan input dengan enam contoh asal. Tiada panggilan AI langsung."
-              : "On. The server matches inputs against six original samples. Live AI calls are disabled."}
-          </p>
+        </section>
+        <section className="card guide" id="buyer-requests">
           <h2>{bm ? "Permintaan pembeli" : "Buyer requests"}</h2>
           <p role="status">
             {r.error === "NOT_IMPLEMENTED"

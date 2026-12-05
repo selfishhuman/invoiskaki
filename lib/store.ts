@@ -94,7 +94,7 @@ function operations(db: DatabaseSync) {
     const row = db.prepare("SELECT body FROM drafts WHERE id=?").get(id)
     if (!row) throw new AppError(404, "NOT_FOUND", "Draft not found.")
     const record = DraftRecord.parse(JSON.parse(String(row.body)))
-    if (record.status === "draft")
+    if (record.status === "draft" && !record.batchId)
       record.route = routeFor(record.draft, seller())
     return record
   }
@@ -112,7 +112,7 @@ function operations(db: DatabaseSync) {
         "STALE_REVISION",
         "Reload the latest draft before saving.",
       )
-    if (current.status !== "draft" || current.snapshot)
+    if (current.status !== "draft" || current.snapshot || current.batchId)
       throw new AppError(409, "LOCKED", "This invoice is locked.")
     const matches = Object.fromEntries(
       Object.entries(confirmed).filter(([field, value]) =>
@@ -164,6 +164,7 @@ function operations(db: DatabaseSync) {
         .prepare("SELECT body FROM drafts ORDER BY rowid DESC")
         .all()
         .map((row) => {
+          const member = DraftRecord.parse(JSON.parse(String(row.body)))
           const {
             id,
             invoiceNo,
@@ -175,9 +176,9 @@ function operations(db: DatabaseSync) {
             draft,
             confirmed,
             snapshot,
-          } = DraftRecord.parse(JSON.parse(String(row.body)))
+          } = member
           const checks =
-            status === "draft"
+            status === "draft" && !member.batchId
               ? assess(draft, profile, now, confirmed)
               : undefined
           const blocker =
@@ -194,6 +195,8 @@ function operations(db: DatabaseSync) {
             route: checks?.route ?? route,
             buyerType: draft.buyer.type,
             createdAt,
+            batchId: member.batchId,
+            isBatch: member.batch ? true : undefined,
             needsAction: !!blocker || status === "invalid",
             reason: blocker?.code,
             mockRef: snapshot?.uuid,

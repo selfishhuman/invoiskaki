@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { api } from "./client"
 import { useShell } from "./shell"
 import { DraftRecord, Field, type Issue, type Validation } from "@/lib/schemas"
@@ -38,6 +38,7 @@ export function ReviewTools({
   enabled,
   onBusy,
   onSaved,
+  renderActions,
 }: {
   record: DraftRecord
   result: Validation
@@ -45,6 +46,7 @@ export function ReviewTools({
   enabled: boolean
   onBusy: (v: boolean) => void
   onSaved: (r: DraftRecord) => void
+  renderActions: (edit: ReactNode) => ReactNode
 }) {
   const t = (en: string, ms: string) => (lang === "ms" ? ms : en),
     d = record.draft
@@ -255,6 +257,7 @@ export function ReviewTools({
     </details>
   )
   return (
+    <>
     <section className="seller-corrections">
       {originalReceipt}
       {mismatch && target !== undefined && typeof current === "number" && (
@@ -333,13 +336,17 @@ export function ReviewTools({
             </button>
           )
         })}
+    </section>
+    {renderActions(
       <button
+        className="secondary"
         type="button"
         disabled={!enabled}
         onClick={() => start({ kind: "edit", field: "buyer.type" })}
       >
         {t("Edit invoice details", "Edit butiran invois")}
       </button>
+    )}
       {mode && (
         <dialog
           ref={dialog}
@@ -502,6 +509,6 @@ export function ReviewTools({
           </div>
         </dialog>
       )}
-    </section>
+    </>
   )
 }

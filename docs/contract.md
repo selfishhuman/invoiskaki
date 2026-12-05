@@ -38,7 +38,7 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | B2 | GET drafts/[id]/attempts and GET drafts/[id]/attempts/[revision] | Previous rejection summaries or the read-only original record. Use the PDF endpoint with attempt set to its archived revision for the original PDF. |
 | B2 | POST drafts/[id]/retry/supplier | Update one invoice-specific supplier TIN, BRN or MSIC with revision checking. An unrelated shared-profile edit alone cannot authorize resubmission. A retry requires a changed invoice payload and an explicit submit. |
 | B2 | GET drafts/[id]/receipt | Returns the synthetic receipt only for a draft captured from the matching example. Original capture metadata survives correction. |
-| C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. See [C1 limits and exact-match rules](extraction.md). 503 on unknown cache input |
+| C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. See [C1 limits and exact-match rules](extraction.md). Sample matches are always local. New text and images return 503 unless live capture is enabled on the server and the seller opts in with x-invoiskaki-live: 1. |
 | C | POST explain | {issues,lang} → {explanations}. lang is ms or en |
 | D | POST drafts/[id]/buyer-request, GET requests | {revision,lang} → {formUrl,message,waLink,expiresAt,fields}. List request metadata and states |
 | D | GET/POST buyer-form/[token] | Minimal public context and requested paths. Accept only requested values plus consent |
@@ -47,6 +47,10 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | D | GET drafts/[id]/pdf | A4 PDF from current draft or frozen snapshot. Optional lang=en or ms and view=inline (default), download or preview. Preview returns paged drawing data, filename and the same PDF bytes in base64. |
 
 A owns enrich, money, rules, codes and store. Pass derivedFields through create when present. B owns seller pages including /review/[id], preview modal, navigation and shared display language. C exports deterministic explanation, fix-label and buyer-message helpers. D owns /f/[token], buyer translations, request services, UBL, mock and PDF. D calls C's helper through A1's interface. Keep the public form separate from seller APIs. Use a trusted local demo only. Require seller authentication and transport protection before hosting externally.
+
+## Monthly consolidation
+
+GET /api/consolidation returns the Kuala Lumpur date and saved daily sales for that month. PUT accepts a date up to today in the current month, revision (0 for a new date) and item name, positive quantity and unit price in sen. The server calculates totals, saves atomically and rejects stale dates or a closed month. POST accepts the full displayed set of current-month dates and revisions as a concurrency check. The server rejects a partial or stale set and builds one General Public invoice from every saved day using the existing non-SST demo defaults and sends it to the local simulator. The individual submission path keeps its existing checks. An accepted daily-sales submission locks the month against edits and duplicate submission. A rejected batch releases the month for a fresh attempt. Previously saved invoice-based batch records remain readable. Eligibility of manually entered sales is the seller's responsibility.
 
 ## Privacy and document lifecycle
 

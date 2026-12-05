@@ -1,4 +1,6 @@
-import { randomBytes } from "node:crypto"
+import { MonthlyBatchInput, DailySale, dailyTotal, Queue, salesDate, SaveDailySale } from "../batch"
+import { enrich } from "../enrich"
+import { randomUUID, randomBytes } from "node:crypto"
 import type { DatabaseSync } from "node:sqlite"
 import { z } from "zod"
 import { AppError } from "../errors"
@@ -16,7 +18,8 @@ import {
 import { buildUBL, wrapUBL, sha } from "./ubl"
 import { Envelope, examine, MAX_BODY } from "./verify"
 
-export const mockTables = `CREATE TABLE IF NOT EXISTS mock_batches(uid TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, received INTEGER NOT NULL);
+export const mockTables = `CREATE TABLE IF NOT EXISTS daily_sales (day TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS mock_batches(uid TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, received INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS mock_fingerprints ON mock_batches(fingerprint,received);
 CREATE TABLE IF NOT EXISTS mock_documents(uuid TEXT PRIMARY KEY,batch TEXT NOT NULL,code TEXT NOT NULL,document TEXT NOT NULL,readyAt INTEGER NOT NULL,reason TEXT);
 CREATE TABLE IF NOT EXISTS mock_rejections(batch TEXT NOT NULL,code TEXT NOT NULL,reason TEXT NOT NULL);
@@ -59,7 +62,7 @@ export function mockOperations(
   read: (id: string) => DraftRecord,
   seller: () => SellerProfile,
 ) {
-  function receive(input: z.infer<typeof Envelope>, now: Date) {
+  function receive(input: z.infer<typeof Envelope>, now: Date, consolidated = false) {
     mockOnly()
     const parsed = Envelope.safeParse(input)
     if (!parsed.success)
@@ -93,7 +96,7 @@ export function mockOperations(
       +now,
     )
     for (const entry of parsed.data.documents) {
-      const check = examine(entry, now)
+      const check = examine(entry, now, consolidated)
       if ("rejected" in check) {
         bad.push({
           invoiceCodeNumber: entry.codeNumber,
@@ -166,10 +169,30 @@ export function mockOperations(
       r.updatedAt = d.dateTimeValidated!
       r.revision++
       snap.validatedAt = d.dateTimeValidated
+      if (r.batch && r.status === "invalid") release(r, now)
       snap.mockReason = d.reason
       write(r)
     }
     return r
+  }
+  function release(r: DraftRecord, now: Date) {
+    if (!r.batch) return
+    if ("days" in r.batch) {
+      for (const member of r.batch.days) {
+        const sale = dailySale(member.date)
+        if (sale?.batchId === r.id)
+          saveSale({ ...sale, batchId: undefined, revision: sale.revision + 1 })
+      }
+      return
+    }
+    for (const member of r.batch.orders) {
+      const source = read(member.id)
+      if (source.batchId === r.id)
+        write({ ...source, batchId: undefined, revision: source.revision + 1, updatedAt: now.toISOString() })
+    }
+  }
+  function settleBatches(now:Date) {
+    for(const row of db.prepare("SELECT id FROM drafts WHERE json_extract(body,'$.batch') IS NOT NULL AND json_extract(body,'$.status')='submitted'").all()) refresh(String(row.id),now)
   }
   function status(r: DraftRecord) {
     return SubmissionStatus.parse({
@@ -190,8 +213,121 @@ export function mockOperations(
       throw new AppError(404, "NO_ATTEMPT", "Rejected revision not found.")
     return DraftRecord.parse(JSON.parse(String(row.body)))
   }
+  function dailyRows(today: string) {
+    return db.prepare(
+      "SELECT body FROM daily_sales WHERE day BETWEEN ? AND ? ORDER BY day DESC",
+    ).all(today.slice(0, 7) + "-01", today).map((row) =>
+      DailySale.parse(JSON.parse(String(row.body))),
+    )
+  }
+
+  function dailySale(date: string) {
+    const row = db.prepare("SELECT body FROM daily_sales WHERE day=?").get(date)
+    return row && DailySale.parse(JSON.parse(String(row.body)))
+  }
+
+  function saveSale(record: DailySale) {
+    db.prepare(
+      "INSERT INTO daily_sales VALUES (?,?) ON CONFLICT(day) DO UPDATE SET body=excluded.body",
+    ).run(record.date, JSON.stringify(DailySale.parse(record)))
+  }
+
+  function inCurrentMonth(date: string, today: string) {
+    return date.slice(0, 7) === today.slice(0, 7) && date <= today
+  }
+
   return {
     archived,
+    queue(now = new Date()) {
+      return tx(() => {
+        settleBatches(now)
+        const today = salesDate(now)
+        return Queue.parse({ today, days: dailyRows(today) })
+      })
+    },
+    saveDailySale(input: z.infer<typeof SaveDailySale>, now = new Date()) {
+      return tx(() => {
+        settleBatches(now)
+        const { date, items, revision } = SaveDailySale.parse(input)
+        const today = salesDate(now)
+        if (!inCurrentMonth(date, today))
+          throw new AppError(422, "SALES_DATE", "Choose a date in the current month up to today.")
+        const sales = dailyRows(today)
+        if (sales.some((sale) => sale.batchId))
+          throw new AppError(409, "SALES_LOCKED", "This month already has a consolidated invoice.")
+        const current = sales.find((sale) => sale.date === date)
+        if ((current?.revision ?? 0) !== revision)
+          throw new AppError(409, "SALES_CHANGED", "This date changed. Reopen the date to edit the latest sales.")
+        let total: number
+        try {
+          total = dailyTotal(items)
+          const otherTotal = sales.reduce((sum, row) => row.date === date ? sum : sum + row.total, 0)
+          if (!Number.isSafeInteger(otherTotal + total)) throw new RangeError()
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error
+          throw new AppError(422, "SALES_AMOUNT", "The sales amount is too large.")
+        }
+        const record = DailySale.parse({ date, items, total, revision: revision + 1 })
+        saveSale(record)
+        return record
+      })
+    },
+    submitBatch(input: z.infer<typeof MonthlyBatchInput>, now = new Date()) {
+      return tx(() => {
+        mockOnly()
+        settleBatches(now)
+        const { days } = MonthlyBatchInput.parse(input)
+        const today = salesDate(now)
+        const profile = seller()
+        if (profile.sstRegistered)
+          throw new AppError(422, "BATCH_TAX", "The daily-sales demo supports the non-SST profile.")
+        const sales = dailyRows(today)
+        if (sales.some((sale) => sale.batchId))
+          throw new AppError(409, "SALES_LOCKED", "This month already has a consolidated invoice.")
+        const reviewed = new Map(days.map(({ date, revision }) => [date, revision]))
+        if (sales.length !== reviewed.size || sales.some(({ date, revision }) => reviewed.get(date) !== revision))
+          throw new AppError(409, "BATCH_CHANGED", "The monthly sales changed. Review the refreshed total.")
+        const members = sales.map(({ date, revision, total }) => ({ date, revision, total }))
+        const entries = sales.flatMap((sale) => sale.items)
+        if (entries.length > 1000)
+          throw new AppError(422, "BATCH_LIMIT", "The monthly invoice exceeds the simulator item limit.")
+        const total = sales.reduce((sum, sale) => sum + sale.total, 0)
+        const stamp = now.toISOString()
+        const year = today.slice(0, 4)
+        const seq = db.prepare(
+          "INSERT INTO sequences VALUES(?,1) ON CONFLICT(year) DO UPDATE SET n=n+1 RETURNING n",
+        ).get(year)
+        const invoiceNo = "INV-" + year + "-" + String(seq!.n).padStart(4, "0")
+        const enriched = enrich({
+          draft: {
+            source: "text",
+            buyer: { type: "individual", name: "General Public", tin: "EI00000000010" },
+            lines: entries.map(({ name, quantity, unitPrice }) => ({ description: name, qty: quantity, unitPrice, unit: "C62" })),
+            totals: { currency: "MYR", subtotal: total, tax: 0, total },
+            issueDate: stamp,
+            confidence: {},
+          },
+          derivedFields: [],
+        }, profile)
+        const draft = CompleteOrder.parse(enriched.draft)
+        const snap = SubmissionSnapshot.parse({ seller: profile, invoiceNo, draft, submittedAt: stamp })
+        const entry = wrapUBL(buildUBL(snap), invoiceNo)
+        const receipt = receive({ documents: [entry] }, now, true)
+        snap.documentHash = entry.documentHash
+        snap.submissionUID = receipt.submissionUID
+        snap.uuid = receipt.acceptedDocuments[0]?.uuid
+        snap.mockReason = receipt.rejectedDocuments[0]?.error.code
+        const record = DraftRecord.parse({
+          id: randomUUID(), invoiceNo, revision: 1, status: snap.uuid ? "submitted" : "invalid",
+          route: "consolidation", batch: { month: today.slice(0, 7), days: members },
+          draft, confirmed: {}, derivedFields: enriched.derivedFields, createdAt: stamp, updatedAt: stamp, snapshot: snap,
+        })
+        db.prepare("INSERT INTO drafts VALUES(?,?,?)").run(record.id, record.invoiceNo, JSON.stringify(record))
+        if (snap.uuid) for (const sale of sales)
+          saveSale({ ...sale, batchId: record.id, revision: sale.revision + 1 })
+        return record
+      })
+    },
     correctSupplier: (
       id: string,
       input: z.infer<typeof RetrySupplierInput>,
@@ -264,7 +400,7 @@ export function mockOperations(
             "STALE_REVISION",
             "Reload the latest invoice.",
           )
-        if (r.status !== "invalid" || !r.snapshot)
+        if (r.batch || r.status !== "invalid" || !r.snapshot)
           throw new AppError(
             409,
             "NOT_REJECTED",
@@ -309,7 +445,7 @@ export function mockOperations(
         mockOnly()
         const r = read(id),
           profile = invoiceSeller(r, seller())
-        if (r.revision !== revision || r.status !== "draft" || r.snapshot)
+        if (r.batchId || r.revision !== revision || r.status !== "draft" || r.snapshot)
           throw new AppError(
             409,
             "STALE_OR_LOCKED",

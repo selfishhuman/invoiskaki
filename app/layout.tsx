@@ -2,11 +2,12 @@ import type { Metadata, Viewport } from "next"
 import { Shell } from "./shell"
 import { Worker } from "./worker"
 export const viewport: Viewport = {
-  themeColor: "#103a39",
+  themeColor: "#f0f4f7",
   width: "device-width",
   initialScale: 1,
 }
 import "./style.css"
+import "./mobile-reference.css"
 
 export const metadata: Metadata = {
   title: "InvoisKaki · Demo",

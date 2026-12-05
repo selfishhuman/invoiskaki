@@ -1,40 +1,35 @@
 "use client"
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { z } from "zod"
 import { DraftRecord, ExtractResult } from "@/lib/schemas"
-import { Fixture } from "@/lib/fixture-schema"
-import { formatRM } from "@/lib/money"
 import { IMAGE_BYTES, TEXT_BYTES } from "@/lib/extract/limits"
-import { api, useResource } from "./client"
-import { Profile, LoadState, useShell } from "./shell"
+import { api } from "./client"
+import { Profile, useShell } from "./shell"
 import { HomeCounts } from "./ledger"
 import { copy } from "./copy"
-const catalog = z.array(Fixture),
-  amount = (v?: number) => (v === undefined ? "—" : formatRM(v))
-export function Workspace() {
+export function Workspace({ liveAvailable }: { liveAvailable: boolean }) {
   const { lang, bm, scroll } = useShell(),
     t = copy[lang],
     router = useRouter()
-  const choices = useResource("fixtures", catalog),
-    samples = choices.data ?? []
-  const [selected, select] = useState(0),
-    sample = samples[selected]
-  const [mode, setMode] = useState<"sample" | "paste" | "upload">("sample"),
+  const [mode, setMode] = useState<"paste" | "upload">("paste"),
     [text, setText] = useState(""),
     [image, setImage] = useState<File>(),
     [busy, load] = useState(false)
+  const [useOpenAI, setUseOpenAI] = useState(false)
   const camera = useRef<HTMLInputElement>(null)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const captureInFlight = useRef(false)
   const [message, setMessage] = useState<
-    "error" | "miss" | "large" | "unsupported"
+    "error" | "miss" | "large" | "unsupported" | "aiError" | "limit" | "noOrder"
   >()
   async function capture(snap?: File) {
+    if (captureInFlight.current) return
+    captureInFlight.current = true
     load(true)
     setMessage(undefined)
     try {
       let input: unknown
-      if (!snap && mode === "sample") input = { fixtureId: sample.id }
-      else if (!snap && mode === "paste") {
+      if (!snap && mode === "paste") {
         if (new TextEncoder().encode(text).length > TEXT_BYTES)
           throw Error("INPUT_TOO_LARGE")
         input = { text, source: "text" }
@@ -46,34 +41,59 @@ export function Workspace() {
         form.set("image", f)
         input = form
       }
-      const draft = await api("extract", ExtractResult, "POST", input)
+      const live = liveAvailable && useOpenAI
+      const draft = await api("extract", ExtractResult, "POST", input, undefined, live)
       const record = await api("drafts", DraftRecord, "POST", draft)
       scroll.current = 0
       router.push("/review/" + record.id)
     } catch (e) {
       const code = e instanceof Error ? e.message : ""
-      setMessage(
-        code === "CACHE_MISS"
-          ? "miss"
-          : code === "INPUT_TOO_LARGE"
-            ? "large"
-            : code === "UNSUPPORTED_MEDIA"
-              ? "unsupported"
-              : "error",
-      )
+      const messages = {
+        AI_UNAVAILABLE: "aiError",
+        AI_LIMIT: "limit",
+        NO_ORDER: "noOrder",
+        CACHE_MISS: "miss",
+        INPUT_TOO_LARGE: "large",
+        UNSUPPORTED_MEDIA: "unsupported",
+      } as const
+      setMessage(Object.hasOwn(messages, code) ? messages[code as keyof typeof messages] : "error")
+      captureInFlight.current = false
       load(false)
     }
   }
   return (
     <>
-      <div className="eyebrow">
-        {bm ? "01 / BACA PESANAN" : "01 / READ AN ORDER"}
-      </div>
-      <h1>{bm ? "Daripada mesej ke invois." : "From chat to invoice."}</h1>
-      <p>{t.hint}</p>
-      <div className="columns">
-        <section className="card capture">
-          <h2>{bm ? "Baca pesanan" : "Capture an order"}</h2>
+      <HomeCounts onCapture={(trigger) => {
+        trigger.focus({ preventScroll: true })
+        dialog.current?.showModal()
+      }} />
+      <dialog
+        id="capture-order"
+        ref={dialog}
+        className="capture-dialog"
+        aria-labelledby="capture-heading"
+        onClose={() => setUseOpenAI(false)}
+        onCancel={(event) => {
+          if (captureInFlight.current) event.preventDefault()
+        }}
+      >
+        <header className="capture-dialog-heading">
+          <h2 id="capture-heading">{bm ? "Baca pesanan" : "Capture an order"}</h2>
+          <button type="button" className="secondary" disabled={busy} onClick={() => dialog.current?.close()}>
+            {bm ? "Tutup" : "Close"}
+          </button>
+        </header>
+        <div className="capture capture-dialog-content">
+          <p>{t.hint}</p>
+          {liveAvailable && (
+            <label className="capture-ai">
+              <input type="checkbox" checked={useOpenAI} disabled={busy} onChange={(event) => setUseOpenAI(event.target.checked)} />
+              <span>
+                {bm ? "Gunakan OpenAI untuk teks atau resit baharu" : "Use OpenAI for new text or receipts"}
+                <small>{bm ? "Teks atau resit baharu mungkin dihantar ke OpenAI." : "New text or receipts may be sent to OpenAI."}</small>
+              </span>
+            </label>
+          )}
           <button
             className="primary camera"
             disabled={busy}
@@ -106,17 +126,17 @@ export function Workspace() {
             }}
           />
           <small>
-            {bm
-              ? "Demo luar talian · Gunakan contoh asal untuk padanan."
-              : "Offline demo · Use original sample inputs for a match."}
+            {useOpenAI && liveAvailable
+              ? bm ? "Demo langsung · Semak hasil sebelum menghantar." : "Live demo · Review the extracted details before submitting."
+              : liveAvailable ? t.liveOff : t.liveUnavailable}
           </small>
           {message && (
             <p role="alert" className="notice">
-              {t[message]}
+              {message === "miss" && liveAvailable && !useOpenAI ? t.missOptIn : t[message]}
             </p>
           )}
           <div className="capture-tabs" role="group" aria-label={t.choose}>
-            {(["sample", "paste", "upload"] as const).map((m) => (
+            {(["paste", "upload"] as const).map((m) => (
               <button
                 type="button"
                 key={m}
@@ -132,33 +152,7 @@ export function Workspace() {
               </button>
             ))}
           </div>
-          {mode === "sample" ? (
-            <fieldset disabled={busy}>
-              {!choices.data && <LoadState {...choices} />}
-              <legend className="sr-only">{t.choose}</legend>
-              {samples.map((f, i) => (
-                <label className="option" key={f.id}>
-                  <input
-                    type="radio"
-                    name="sample"
-                    checked={selected === i}
-                    onChange={() => select(i)}
-                  />
-                  <span>
-                    {lang === "en" ? f.title : f.titleMs}
-                    <small>
-                      {f.input.source === "whatsapp"
-                        ? "WhatsApp"
-                        : f.input.kind === "image"
-                          ? t.photo
-                          : t.text}
-                    </small>
-                  </span>
-                  <b>{amount(f.draft.totals.total)}</b>
-                </label>
-              ))}
-            </fieldset>
-          ) : mode === "paste" ? (
+          {mode === "paste" ? (
             <label className="capture-input">
               {t.chat}
               <textarea
@@ -181,30 +175,23 @@ export function Workspace() {
           )}
           <button
             className="primary"
-            disabled={
-              busy ||
-              (mode === "sample"
-                ? !sample
-                : mode === "paste"
-                  ? !text.trim()
-                  : !image)
-            }
+            disabled={busy || (mode === "paste" ? !text.trim() : !image)}
             onClick={() => void capture()}
           >
             {busy ? t.loading : t.create + "  →"}
           </button>
-        </section>
-
+        </div>
+      </dialog>
+      <div className="columns capture-section">
         <aside>
           <section className="card">
             <h2>{bm ? "Ringkasan" : "Overview"}</h2>
-            <HomeCounts />
             <Profile />
           </section>
           <p className="steps">
             {bm
-              ? "Baca → Semak → Hantar (belum tersedia)"
-              : "Read → Check → Send (unavailable)"}
+              ? "Baca → Semak → Hantar demo"
+              : "Read → Check → Submit demo"}
           </p>
         </aside>
       </div>

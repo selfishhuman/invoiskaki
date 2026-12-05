@@ -28,14 +28,20 @@ Use **InvoisKaki** everywhere customers see a name. Use lowercase `invoiskaki` f
 
 Write like a helpful colleague. Say “We still need the company TIN” or “Kami masih perlukan TIN syarikat”. Use “Ask buyer” / “Minta maklumat”, “Looks right” / “Betul”, “Submit demo” / “Hantar demo”. Keep **Demo · No filing** or **Demo · Tiada penghantaran rasmi** visible, including in shared files.
 
-Design at 390px first. Use a single column, safe-area padding and 44px targets. Keep one sticky primary action above the keyboard or navigation. On detail pages replace tabs with Back and the action bar. Return to the same ledger filter and scroll position. At desktop width place issues beside the form. Announce validation and status changes accessibly. Retain edits and offer retry on failure.
+Design at 390px first. Use a single column, safe-area padding and 44px targets. Keep one sticky primary action above the keyboard or navigation. On invoice detail pages show Back and the action bar above the bottom navigation. Return to the same ledger filter and scroll position. At desktop width place issues beside the form. Announce validation and status changes accessibly. Retain edits and offer retry on failure.
+
+## Mobile reference layouts
+
+The ten supplied mockups guide the seller interface at 768 × 1376. Keep the web viewport responsive down to 390px. The browser supplies its own chrome. Home opens directly, and the optional Begin screen lives at /welcome. New invoice from chat or receipt opens the capture form in a same-tab dialog. Closing it restores the Home scroll position and trigger focus. Creating a draft opens invoice review. Home, Invoices and LHDN Rules use the bottom navigation. The header menu opens settings and workflows. Invoice review shows the buyer profile, saved payable total and state action. Preview uses the existing marked A4 document.
+
+The Consolidation Queue shows saved daily sales and totals for the current Kuala Lumpur month. Add daily sales opens a two-column panel with Date and Total Sales. Add date defaults to today. Open a date to add items with name, quantity and unit price. Saving returns to the date list with the updated total. Submit monthly invoice includes all saved dates for the month in one simulator invoice. An accepted submission closes sales entry for that month. A rejected submission releases the month for correction and a fresh attempt. The queue draws its items only from the separate daily-sales ledger. Existing individual invoices and drafts remain in Invoices.
 
 ## Seller journey
 
-1. **Home.** Show today's counts and a Needs action shortcut. Make Snap order prominent, with separate gallery and paste options. Offer all demo inputs. Explain a cache miss and let the seller choose a fixture. Show seller, demo regime switch, language and cache state. Use Read → Check → Send.
+1. **Home.** Show today's counts and a Needs action shortcut. Make Snap order prominent, with separate gallery and paste options. Default the popup to Paste text. Keep Snap order and the receipt image picker available. Explain how to enable live capture when new content has no offline match. Show seller, demo regime switch, language and cache state. When the server enables live capture, the seller can opt in to OpenAI for new text or receipt images. Exact sample matches stay local. Use Read → Check → Send.
 2. **Invoices.** Search buyer, reference or RM amount. Filter All, Needs action, Drafts and Valid. Add Consolidated when batches exist. Each card shows buyer, type, invoice route if known, number, local time, payable amount and the next reason or mock reference. Use red for blockers, amber for draft, green for Mock valid and grey for cancelled. Distinguish rejected documents from editable incomplete drafts.
 3. **Rules.** A short bilingual guide explains the current demo's checks, seller setting, examples, limits and source links. Mark unverified assumptions. Never use model prose as the rule authority.
-4. **Menu.** Show buyer requests with pending, completed and expired states, copy or regenerate, cache indicator and language. Add Consolidation Queue when implemented. Hide unavailable actions.
+4. **Menu.** Show buyer requests with pending, completed and expired states, copy or regenerate, cache indicator and language. Open the monthly Consolidation Queue from Menu. Hide unavailable actions.
 5. **Review.** Header has Back, invoice number, status and preview. Put blocking issues first, followed by buyer and payable total. Show valid checks, missing badges, reasons and field-local fixes. Expand lines, tax and original source on demand. An issue tap opens and focuses the field. Make amounts, buyer type and details editable. Acknowledge uncertain values explicitly. Save and recheck after edits, buyer replies or regime changes. Protect unsaved edits from polling.
 
 | State | Primary action | Guard or result |
@@ -81,4 +87,4 @@ Use fresh drafts on a single demo server. Run in both languages. The first three
 
 Check exactly RM10,000 versus one sen over, wrong totals, expired links, duplicate submission, unavailable network and long PDF lines. Use a phone on a trusted hotspot with a laptop fallback. Rehearse the copy link path if native sharing needs a secure browser context.
 
-**After the demo** consider consolidated batches and deadlines, Chinese, cancellations, credit/debit notes, duplication, voice, bookkeeper views and reviewed signed integration. No live endpoint switch ships in the demo.
+**After the demo** consider consolidated deadlines, Chinese, cancellations, credit/debit notes, duplication, voice, bookkeeper views and reviewed signed integration. No live endpoint switch ships in the demo.

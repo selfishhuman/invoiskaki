@@ -1,6 +1,6 @@
 import { type Summary } from "./schemas"
 import { toSen } from "./money"
-export type Filter = "all" | "action" | "draft" | "valid"
+export type Filter = "all" | "action" | "draft" | "valid" | "consolidated"
 export function searchLedger(rows: Summary[], query: string, filter: Filter) {
   const q = query.trim().toLowerCase()
   const m = /^(?:rm\s*)?((?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?)$/i.exec(q)
@@ -15,7 +15,7 @@ export function searchLedger(rows: Summary[], query: string, filter: Filter) {
   return rows.filter(
     (r) =>
       (filter === "all" ||
-        (filter === "action" ? r.needsAction : r.status === filter)) &&
+        (filter === "consolidated" ? r.isBatch : filter === "action" ? r.needsAction : r.status === filter && !r.batchId)) &&
       (!q ||
         r.buyerName?.toLowerCase().includes(q) ||
         r.invoiceNo.toLowerCase().includes(q) ||

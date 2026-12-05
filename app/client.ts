@@ -8,12 +8,16 @@ export async function api<T extends z.ZodType>(
   method = "GET",
   data?: unknown,
   signal?: AbortSignal,
+  allowLive = false,
 ): Promise<z.output<T>> {
   const form = data instanceof FormData
   const res = await fetch("/api/" + path, {
     method,
     cache: "no-store",
-    headers: form ? {} : { "Content-Type": "application/json" },
+    headers: {
+      ...(form ? {} : { "Content-Type": "application/json" }),
+      ...(allowLive ? { "x-invoiskaki-live": "1" } : {}),
+    },
     body: form ? data : JSON.stringify(data),
     signal,
   })

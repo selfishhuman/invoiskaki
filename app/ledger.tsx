@@ -2,34 +2,63 @@
 import Link from "next/link"
 import { useEffect } from "react"
 import { z } from "zod"
-import { Summary } from "@/lib/schemas"
+import { RequestHistory, Summary } from "@/lib/schemas"
 import { formatRM } from "@/lib/money"
-import { counts, searchLedger } from "@/lib/ledger"
+import { counts, searchLedger, type Filter } from "@/lib/ledger"
 import { useResource } from "./client"
 import { useShell, LoadState } from "./shell"
 const list = z.array(Summary)
-export function HomeCounts() {
+export function HomeCounts({ onCapture }: { onCapture: (trigger: HTMLButtonElement) => void }) {
   const { bm, epoch, setQuery, setFilter, scroll } = useShell()
   const rows = useResource("drafts", list, epoch)
-  if (!rows.data) return <LoadState {...rows} />
-  const c = counts(rows.data)
+  const history = useResource("requests", RequestHistory, epoch)
+  const c = rows.data && counts(rows.data)
+  const pending = history.data?.filter((request) => request.state === "pending").length
+  const draftCount = rows.data?.filter((row) => row.status === "draft" && !row.batchId).length
+  const validTotal = rows.data?.reduce((total, row) => row.status === "valid" ? total + (row.total ?? 0) : total, 0)
+  function openLedger(filter: Filter) {
+    setFilter(filter)
+    setQuery("")
+    scroll.current = 0
+  }
   return (
-    <section className="stats">
-      <div>
-        <strong>{c.today}</strong>
-        <span>{bm ? "Dicipta hari ini" : "Created today"}</span>
+    <section className="home-dashboard" aria-label={bm ? "Ringkasan invois" : "Invoice overview"}>
+      <h1 className="sr-only">{bm ? "Utama" : "Home"}</h1>
+      <div className="home-metrics">
+        <Link href="/invoices" onClick={() => openLedger("valid")}>
+          <strong>{validTotal === undefined ? "—" : formatRM(validTotal)}</strong>
+          <span>{bm ? "Sah dalam simulasi" : "Mock valid"}</span>
+          {c && <span>{bm ? "Dicipta hari ini" : "Created today"} · {c.today}</span>}
+        </Link>
+        <Link href="/invoices" onClick={() => openLedger("action")}>
+          <strong>{c?.action ?? "—"}</strong>
+          <span>{bm ? "Perlu tindakan" : "Needs action"}</span>
+        </Link>
       </div>
-      <Link
-        href="/invoices"
-        onClick={() => {
-          setFilter("action")
-          setQuery("")
-          scroll.current = 0
-        }}
-      >
-        <strong>{c.action} ↗</strong>
-        <span>{bm ? "Perlu tindakan" : "Needs action"}</span>
-      </Link>
+      {!rows.data && <LoadState {...rows} />}
+      <div className="home-shortcuts">
+        <button type="button" className="primary" aria-haspopup="dialog" onClick={(event) => onCapture(event.currentTarget)}>
+          {bm ? "+ Invois baharu daripada mesej atau resit" : "+ New invoice from chat or receipt"}
+        </button>
+        <Link className="secondary" href="/invoices" onClick={() => openLedger("draft")}>
+          {bm ? "Lihat dan edit draf" : "View & edit drafts"}{draftCount === undefined ? "" : " · " + draftCount}
+        </Link>
+      </div>
+      <section className="home-status">
+        <h2>{bm ? "Status semakan LHDN" : "LHDN checks and workflows"}</h2>
+        <Link className="workflow red" href="/menu#buyer-requests">
+          <span><strong>{bm ? "Pautan TIN pembeli" : "Buyer TIN request links"}</strong><small>{pending === undefined ? "—" : bm ? pending + " menunggu" : pending + " pending"}</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+        <Link className="workflow amber" href="/consolidation">
+          <span><strong>{bm ? "Penyatuan bulanan" : "Monthly consolidation"}</strong><small>{bm ? "Lihat jualan yang layak" : "View eligible sales"}</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+        <Link className="workflow green" href="/rules">
+          <span><strong>{bm ? "Panduan LHDN" : "LHDN rules"}</strong><small>{bm ? "Semakan invois demo" : "Demo invoice checks"}</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      </section>
     </section>
   )
 }
@@ -75,16 +104,9 @@ export function Ledger() {
   const rows = r.data && searchLedger(r.data, query, filter)
   return (
     <>
-      <div className="eyebrow">{bm ? "RUANG PENJUAL" : "SELLER WORKSPACE"}</div>
-      <h1>{bm ? "Invois" : "Invoices"}</h1>
-      <p>
-        {bm
-          ? "Cari pesanan tersimpan dan sambung semakan."
-          : "Find a saved order and pick up your review."}
-      </p>
       <section className="card ledger">
         <label>
-          {bm ? "Cari invois" : "Search invoices"}
+          <span className="sr-only">{bm ? "Cari invois" : "Search invoices"}</span>
           <input
             type="search"
             value={query}
@@ -107,6 +129,7 @@ export function Ledger() {
               ["action", "Needs action", "Perlu tindakan"],
               ["draft", "Drafts", "Draf"],
               ["valid", "Valid", "Sah"],
+              ["consolidated", "Consolidated", "Disatukan"],
             ] as const
           ).map(([v, en, ms]) => (
             <button
@@ -118,6 +141,7 @@ export function Ledger() {
             </button>
           ))}
         </div>
+        <h1>{bm ? "Invois" : "Invoices"}</h1>
         {!rows ? (
           <LoadState {...r} />
         ) : (
@@ -166,7 +190,7 @@ export function Ledger() {
               const i = bm ? 1 : 0
               return (
                 <Link
-                  className="invoice-row"
+                  className={"invoice-row " + (row.isBatch ? "batch" : state)}
                   key={row.id}
                   href={"/review/" + row.id}
                   onClick={() => {
@@ -175,7 +199,7 @@ export function Ledger() {
                 >
                   <div className="row-head">
                     <strong>
-                      {row.buyerName ||
+                      {row.isBatch ? (bm?"Invois penyatuan":"Consolidated invoice") : row.buyerName ||
                         (bm ? "Pembeli tanpa nama" : "Unnamed buyer")}
                     </strong>
                     <b>{row.total === undefined ? "—" : formatRM(row.total)}</b>
@@ -194,12 +218,12 @@ export function Ledger() {
                   <small>
                     {type[i]} · {route[i]}
                   </small>
-                  <span className={"pill " + state}>{labels[state][i]}</span>{" "}
-                  <span>
+                  <span className={"pill " + state}>{row.batchId ? (bm?"Termasuk dalam kelompok":"Included in batch") : labels[state][i]}</span>{" "}
+                  <span className="ledger-reason">
                     {row.reason
                       ? reasons[row.reason][i]
                       : (row.mockRef ??
-                        (row.route === "consolidation"
+                        (row.route === "consolidation" && !row.batchId && !row.isBatch
                           ? reasons.CONSOLIDATION_ALLOWED[i]
                           : ""))}
                   </span>

@@ -22,11 +22,10 @@ const tabs = [
   ],
   [
     "/rules",
-    "Rules",
-    "Panduan",
+    "LHDN Rules",
+    "Panduan LHDN",
     "M3 5q5-2 9 1 5-3 9-1v14q-5-2-9 1-4-3-9-1z M12 6v14",
   ],
-  ["/menu", "Menu", "Menu", "M4 6h16 M4 12h16 M4 18h16"],
 ] as const
 function useShellState() {
   const [lang, setLang] = useState<"en" | "ms">("en")
@@ -86,72 +85,92 @@ export function useShell() {
   return v
 }
 export function Shell({ children }: { children: ReactNode }) {
-  const state = useShellState(),
-    path = usePathname(),
-    { bm } = state
+  const state = useShellState()
+  const path = usePathname()
+  const { bm } = state
+  const review = path.startsWith("/review/")
+  const menu = path === "/menu"
+  const queue = path === "/consolidation"
+  const welcome = path === "/welcome"
+
   return (
     <Context.Provider value={state}>
       <a className="skip" href="#content">
         {bm ? "Langkau ke kandungan" : "Skip to content"}
       </a>
-      <header>
-        <div className="wrap top">
-          <Link href="/" className="brand">
-            <img src="/icon.svg" alt="" width="40" height="40" />
-            InvoisKaki
+      {welcome ? (
+        <main id="content" className="welcome-screen" tabIndex={-1}>
+          <img src="/icon.svg" alt="" width="80" height="80" />
+          <h1 className="wordmark">Invois<span>Kaki</span></h1>
+          <p>{bm ? "Daripada mesej WhatsApp ke e-invois demo." : "From WhatsApp orders to demo e-invoices."}</p>
+          <Link href="/" className="primary">
+            {bm ? "Mula" : "Begin"}
           </Link>
-          <div className="lang">
-            {(["en", "ms"] as const).map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-pressed={state.lang === l}
-                onClick={() => state.language(l)}
-              >
-                {l === "en" ? "EN" : "BM"}
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
-      <main id="content" tabIndex={-1} className="wrap">
-        <span className="badge">
-          {bm ? "Demo · Tiada penghantaran rasmi" : "Demo · No filing"}
-        </span>
-        {children}
-      </main>
-      {!path.startsWith("/review/") && (
-        <nav
-          className="appnav"
-          aria-label={bm ? "Navigasi utama" : "Main navigation"}
-        >
-          {tabs.map(([url, en, ms, d]) => (
-            <Link
-              key={url}
-              aria-current={url === path ? "page" : undefined}
-              href={url}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-                aria-hidden
-              >
-                <path d={d} />
-              </svg>
-              {bm ? ms : en}
-            </Link>
-          ))}
-        </nav>
+          <DemoLabel />
+        </main>
+      ) : (
+        <>
+          {!review && <header className="app-header">
+            <div className="wrap top">
+              <Link href={queue ? "/menu" : menu ? "/" : "/menu"} className="shell-icon" aria-label={queue || menu ? (bm ? "Kembali" : "Back") : "Menu"}>
+                <Icon path={queue || menu ? icons.back : icons.menu} />
+              </Link>
+              <Link href="/" className="brand wordmark" aria-label="InvoisKaki">
+                <img src="/icon.svg" alt="" width="27" height="27" />
+                <span>Invois<span>Kaki</span></span>
+              </Link>
+              <Link href="/menu#seller-settings" className="shell-icon account" aria-label={bm ? "Tetapan penjual" : "Seller settings"}>
+                <Icon path={icons.account} />
+              </Link>
+            </div>
+          </header>}
+          <main id="content" tabIndex={-1} className={"wrap" + (menu ? " menu-drawer" : "") + (review ? " review-page" : "")}>
+            <DemoLabel />
+            {children}
+          </main>
+          {!queue && !menu && (
+            <nav className="appnav" aria-label={bm ? "Navigasi utama" : "Main navigation"}>
+              {tabs.map(([url, en, ms, d]) => (
+                <Link key={url} aria-current={url === path || (url === "/invoices" && review) ? "page" : undefined} href={url}>
+                  <Icon path={d} />
+                  {bm ? ms : en}
+                </Link>
+              ))}
+            </nav>
+          )}
+        </>
       )}
     </Context.Provider>
   )
 }
+
+const icons = {
+  back: "M19 12H5m7 7-7-7 7-7",
+  menu: "M4 6h16M4 12h16M4 18h16",
+  account: "M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2m12-13a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z",
+}
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  )
+}
+
+export function LanguagePicker() {
+  const { lang, language, bm } = useShell()
+  return <div className="lang" role="group" aria-label={bm ? "Bahasa paparan" : "Display language"}>
+    <button type="button" aria-pressed={lang === "en"} onClick={() => language("en")}>EN</button>
+    <button type="button" aria-pressed={lang === "ms"} onClick={() => language("ms")}>BM</button>
+  </div>
+}
+
+function DemoLabel() {
+  const { bm } = useShell()
+  return <span className="badge">{bm ? "Demo · Tiada penghantaran rasmi" : "Demo · No filing"}</span>
+}
+
 export function LoadState({
   error,
   retry,

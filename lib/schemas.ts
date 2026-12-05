@@ -121,7 +121,23 @@ export const SubmissionSnapshot = z.strictObject({
   submissionUID: required.optional(),
   mockReason: required.optional(),
 })
+const batchMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+const membership = z.union([
+  z.strictObject({
+    month: batchMonth,
+    days: z.array(z.strictObject({ date: z.iso.date(), revision, total: sen })).min(1).max(31),
+  }),
+  // Preserve invoices and source links written before the daily-sales ledger.
+  z.strictObject({
+    month: z.string().regex(/^\d{4}-\d{2}$/),
+    orders: z.array(z.strictObject({
+      id: z.uuid(), invoiceNo: required, revision, day: z.iso.date(), total: sen,
+    })).min(1).max(100),
+  }),
+])
 export const DraftRecord = z.strictObject({
+  batchId: z.uuid().optional(),
+  batch: membership.optional(),
   id: z.uuid(),
   invoiceNo: z.string().regex(/^INV-\d{4}-\d{4,}$/),
   revision,
@@ -203,6 +219,8 @@ export const Summary = DraftRecord.pick({
   createdAt: true,
   updatedAt: true,
 }).extend({
+  isBatch: z.boolean().optional(),
+  batchId: z.uuid().optional(),
   buyerType: Buyer.shape.type,
   buyerName: text.optional(),
   total: sen.optional(),

@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test"
+import { openCapture, uploadFixtureReceipt } from "./capture"
 test("04 requires explicit approval for RM255 and separate checks for quantity and buyer type", async ({
   page,
   request,
 }) => {
   await page.goto("/")
-  await page.getByRole("radio", { name: /Handwritten receipt/ }).check()
+  await openCapture(page)
+  await uploadFixtureReceipt(page)
   await page.getByRole("button", { name: /Create draft/ }).click()
   const amounts = page.getByRole("button", { name: "Review amounts" }),
     dlg = page.getByRole("dialog")
@@ -62,7 +64,8 @@ test("04 stale total confirmation cannot overwrite another edit", async ({
   request,
 }) => {
   await page.goto("/")
-  await page.getByRole("radio", { name: /Handwritten receipt/ }).check()
+  await openCapture(page)
+  await uploadFixtureReceipt(page)
   await page.getByRole("button", { name: /Create draft/ }).click()
   await page.getByRole("button", { name: "Review amounts" }).click()
   const id = page.url().split("/").pop(),
@@ -85,8 +88,6 @@ test("04 stale total confirmation cannot overwrite another edit", async ({
   )
   await page.getByRole("button", { name: "Reload current draft" }).click()
   await expect(page.getByRole("dialog")).toHaveCount(0)
-  await expect(page.locator("form input").first()).toHaveValue(
-    "Updated while reviewing",
-  )
+  await expect(page.getByRole("heading", { name: "Updated while reviewing" })).toBeVisible()
   expect((await (await request.get(url)).json()).draft.totals.total).toBe(26500)
 })

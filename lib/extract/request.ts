@@ -1,5 +1,7 @@
 import { AppError } from "../errors"
 import { ExtractInput } from "../schemas"
+import { liveEnabled } from "./provider"
+import { extractLive } from "./live"
 import { replay } from "./cache"
 import {
   IMAGE_BYTES,
@@ -46,6 +48,8 @@ async function bounded(req: Request, limit: number) {
 }
 
 export async function extractRequest(req: Request) {
+  const allowLive =
+    req.headers.get("x-invoiskaki-live") === "1" && liveEnabled()
   const contentType = req.headers.get("content-type") ?? ""
   const type = contentType.split(";")[0].trim().toLowerCase()
   if (type === "application/json") {
@@ -62,7 +66,13 @@ export async function extractRequest(req: Request) {
       return replay({ kind: "fixture", id: parsed.data.fixtureId })
     if (Buffer.byteLength(parsed.data.text, "utf8") > TEXT_BYTES) throw large()
     if (!parsed.data.text.trim()) throw invalid()
-    return replay({ kind: "text", text: parsed.data.text })
+    try {
+      return await replay({ kind: "text", text: parsed.data.text })
+    } catch (e) {
+      if (!(e instanceof AppError && e.code === "CACHE_MISS" && allowLive))
+        throw e
+    }
+    return extractLive({ kind: parsed.data.source, text: parsed.data.text })
   }
   if (type !== "multipart/form-data")
     throw new AppError(
@@ -86,8 +96,18 @@ export async function extractRequest(req: Request) {
   if (file.size > IMAGE_BYTES) throw large()
   if (!IMAGE_TYPES.includes(file.type))
     throw new AppError(415, "UNSUPPORTED_MEDIA", "Choose a PNG or JPEG image.")
-  return replay({
-    kind: "image",
-    bytes: new Uint8Array(await file.arrayBuffer()),
-  })
+  const image = new Uint8Array(await file.arrayBuffer())
+  try {
+    return await replay({ kind: "image", bytes: image })
+  } catch (e) {
+    if (!(e instanceof AppError && e.code === "CACHE_MISS" && allowLive))
+      throw e
+  }
+  const png = Buffer.from(image.subarray(0, 8)).equals(
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+  )
+  const jpeg = image[0] === 255 && image[1] === 216 && image[2] === 255
+  if (!(file.type === "image/png" ? png : jpeg))
+    throw new AppError(415, "UNSUPPORTED_MEDIA", "Image type mismatch.")
+  return extractLive({ kind: "photo", mime: file.type, bytes: image })
 }

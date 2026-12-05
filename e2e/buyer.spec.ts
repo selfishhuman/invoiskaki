@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { openCapture, pasteFixture } from "./capture"
 // A trace would contain the single-use link. Keep buyer evidence out of artifacts.
 test.use({ trace: "off", screenshot: "off", video: "off" })
 test("06 seller and isolated buyer complete a TIN-only request through the buyer-only listener", async ({
@@ -7,7 +8,8 @@ test("06 seller and isolated buyer complete a TIN-only request through the buyer
   request,
 }) => {
   await page.goto("/")
-  await page.getByRole("radio", { name: /Ahmad Catering/ }).check()
+  await openCapture(page)
+  await pasteFixture(page, "06-ahmad-tin-only")
   await page.getByRole("button", { name: /Create draft/ }).click()
   await page.getByRole("button", { name: "Ask buyer" }).click()
   const link = page.getByLabel("Buyer link")
