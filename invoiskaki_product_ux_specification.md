@@ -32,6 +32,8 @@ Design at 390px first. Use a single column, safe-area padding and 44px targets. 
 
 ## Seller journey
 
+On an editable draft, **Add item / Tambah item** lets the seller supply a missed line. **Remove item / Buang item** displays the numbered item and requests confirmation. Keep the original receipt amount visible when applicable. Recheck the draft immediately. The seller reviews and explicitly confirms any resulting change to the saved totals.
+
 1. **Home.** Show today's counts and a Needs action shortcut. Make Snap order prominent, with separate gallery and paste options. Offer all demo inputs. Explain a cache miss and let the seller choose a fixture. Show seller, demo regime switch, language and cache state. Use Read → Check → Send.
 2. **Invoices.** Search buyer, reference or RM amount. Filter All, Needs action, Drafts and Valid. Add Consolidated when batches exist. Each card shows buyer, type, invoice route if known, number, local time, payable amount and the next reason or mock reference. Use red for blockers, amber for draft, green for Mock valid and grey for cancelled. Distinguish rejected documents from editable incomplete drafts.
 3. **Rules.** A short bilingual guide explains the current demo's checks, seller setting, examples, limits and source links. Mark unverified assumptions. Never use model prose as the rule authority.

@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { api } from "./client"
+import { LineItemEditor } from "./line-item-editor"
 import { useShell } from "./shell"
 import { DraftRecord, Field, type Issue, type Validation } from "@/lib/schemas"
 import { fixLabel } from "@/lib/explain"
@@ -340,6 +341,7 @@ export function ReviewTools({
       >
         {t("Edit invoice details", "Edit butiran invois")}
       </button>
+      <LineItemEditor {...{record,lang,enabled,onBusy,onSaved}} />
       {mode && (
         <dialog
           ref={dialog}
