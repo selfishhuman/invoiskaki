@@ -266,6 +266,15 @@ form input {
   align-items: center;
   gap: 10px;
 }
+.brand,
+.request-history-link {
+  min-height: 44px;
+  min-width: 44px;
+}
+.request-history-link {
+  display: inline-flex;
+  align-items: center;
+}
 .brand {
   font-weight: 750;
   font-size: 21px;
