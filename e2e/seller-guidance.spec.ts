@@ -20,22 +20,20 @@ test("seller can act on eight distinct checks in English and BM without duplicat
   await page.goto("/review/" + draft.id)
   for (const bm of [false,true]) {
     if (bm) await page.getByRole("button",{name:"BM",exact:true}).click()
-    const details = page.getByText(bm ? "Butiran semakan" : "Check details",{exact:true})
-    await expect(details).toHaveCount(8)
+    const issues = page.locator(".check-issue")
+    await expect(issues).toHaveCount(8)
     for (const fragment of bm
       ? ["Siapa yang membuat pesanan?", "Invois ini atas nama siapa?", "sekotak", "tiada cukai dikenakan"]
       : ["Who placed the order?", "Whose name belongs on the invoice?", "piece, box", "no tax was charged"])
       await expect(page.getByText(fragment,{exact:false})).toBeVisible()
     for (const v of ["pandan buns","7","RM3.40","RM23.80"])
       await expect(page.getByText((bm ? "Nilai dalam draf" : "Value in draft") + " · " + v,{exact:true})).toBeVisible()
-    await details.first().click()
-    await expect(page.getByText(/buyer.type · MISSING_REQUIRED_FIELD/)).toBeVisible()
-    await details.first().click()
+    await expect(issues.getByText(/MISSING_REQUIRED_FIELD/)).toHaveCount(0)
     const ai = page.getByRole("button",{name:bm ? "Terangkan semakan dengan OpenAI" : "Explain checks with OpenAI"})
     template = bm
     await ai.click()
     await expect(page.getByText(bm ? "Panduan luar talian digunakan." : "OpenAI guidance is shown below.")).toBeVisible()
-    await expect(details).toHaveCount(8)
+    await expect(issues).toHaveCount(8)
     await expect(page.getByText(bm ? "Invois ini atas nama siapa?" : "Whose name belongs on the invoice?",{exact:false})).toHaveCount(1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   }

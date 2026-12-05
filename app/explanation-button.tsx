@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { z } from "zod"
 import { ExplainResult, type Issue, type OrderDraft } from "@/lib/schemas"
 import { explainIssue, fixLabel } from "@/lib/explain"
@@ -11,10 +11,12 @@ export function ExplanationButton({
   issues,
   draft,
   lang,
+  renderAction,
 }: {
   draft: OrderDraft
   issues: Issue[]
   lang: "en" | "ms"
+  renderAction: (issue: Issue) => ReactNode
 }) {
   const live = useLive(),
     bm = lang === "ms"
@@ -64,17 +66,17 @@ export function ExplanationButton({
           ? explanation.text : explainIssue(issue, lang).text
         const fix = fixLabel(issue, lang)
         return (
-          <div className="row" key={issue.code + "-" + issue.field + "-" + index}>
+          <div className="row check-issue" data-severity={issue.severity} key={issue.code + "-" + issue.field + "-" + index}>
             <div style={{ minWidth: 0, overflowWrap: "anywhere" }}>
+              {issue.severity === "error" && <span className="blocker-label">
+                {issue.code === "MISSING_BUYER_TIN"
+                  ? (bm ? "TIN syarikat belum diisi" : "Missing company TIN")
+                  : (bm ? "Menghalang penghantaran" : "Blocks submission")}
+              </span>}
               <strong>{text}</strong>
               {saved !== undefined && <p>{bm ? "Nilai dalam draf" : "Value in draft"} · {saved}</p>}
               {fix && <small>{bm ? "Cadangan" : "Suggested fix"} · {fix}</small>}
-              <details>
-                <summary style={{ minHeight: 44, alignContent: "center" }}>
-                  {bm ? "Butiran semakan" : "Check details"}
-                </summary>
-                <small>{bm ? { error: "Ralat", warning: "Amaran", info: "Maklumat" }[issue.severity] : issue.severity} · {issue.field} · {issue.code} · {issue.rule}</small>
-              </details>
+              {renderAction(issue)}
             </div>
           </div>
         )

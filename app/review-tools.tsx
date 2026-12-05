@@ -1,5 +1,6 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
+import { ExplanationButton } from "./explanation-button"
 import { api } from "./client"
 import { OriginalReceipt } from "./original-receipt"
 import { LineItemEditor } from "./line-item-editor"
@@ -9,6 +10,55 @@ import { fixLabel } from "@/lib/explain"
 import { formatRM, lineSen, toSen } from "@/lib/money"
 
 type Mode = { kind: "fix" | "confirm" | "edit"; field: string; issue?: Issue }
+
+function InvoiceFieldPicker({ title, field, fields, label, onSelect }: {
+  title: string
+  field: string
+  fields: string[]
+  label: (field: string) => string
+  onSelect: (field: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const trigger = useRef<HTMLButtonElement>(null)
+  function dismiss() {
+    setOpen(false)
+    trigger.current?.focus()
+  }
+  function choose(next: string) {
+    if (next !== field) onSelect(next)
+    dismiss()
+  }
+  return (
+    <div className="invoice-field-picker" onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false)
+    }}>
+      <label htmlFor="invoice-field-trigger">{title}</label>
+      <button type="button" id="invoice-field-trigger" ref={trigger}
+        aria-label={title + " · " + label(field)} aria-expanded={open} aria-haspopup="listbox"
+        aria-controls={open ? "invoice-field-list" : undefined}
+        onClick={() => setOpen(!open)}>
+        {label(field)}<span aria-hidden="true" className="field-chevron" />
+      </button>
+      {open && <select id="invoice-field-list" size={5} autoFocus aria-label={title}
+        defaultValue={field}
+        onClick={event => {
+          if (event.target instanceof HTMLOptionElement) choose(event.target.value)
+        }}
+        onKeyDown={event => {
+          if (event.key === "Escape") {
+            event.preventDefault()
+            dismiss()
+          } else if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault()
+            choose(event.currentTarget.value)
+          }
+        }}>
+        {fields.map(option => <option key={option} value={option}>{label(option)}</option>)}
+      </select>}
+    </div>
+  )
+}
+
 function read(root: unknown, path: string): unknown {
   return path
     .split(".")
@@ -61,6 +111,7 @@ export function ReviewTools({
     if (!mode) return
     const el = dialog.current
     el?.showModal()
+    el?.querySelector<HTMLElement>("[data-field-input]")?.focus()
     return () => el?.close()
   }, [!!mode])
   useEffect(() => () => onBusy(false), [onBusy])
@@ -161,7 +212,9 @@ export function ReviewTools({
         : fixLabel(mode.issue!, lang)
       : mode?.kind === "confirm"
         ? t("Confirm captured value", "Sahkan nilai yang dibaca")
-        : t("Edit a saved field", "Edit medan tersimpan")
+        : mode?.issue
+          ? t("Edit", "Edit") + " " + label(mode.field)
+          : t("Edit invoice details", "Edit butiran invois")
   async function apply() {
     if (!mode || flight.current) return
     flight.current = true
@@ -241,9 +294,43 @@ export function ReviewTools({
       setWorking(false)
     }
   }
+  function issueAction(i: Issue) {
+    const kind = i.fix
+      ? "fix"
+      : i.code === "LOW_CONFIDENCE"
+        ? "confirm"
+        : "edit"
+    const field =
+      i.field === "buyer.address" && kind === "edit"
+        ? "buyer.address.line1"
+        : i.field
+    if (
+      !Field.safeParse(field).success ||
+      (kind === "edit" && !fields.includes(field))
+    )
+      return null
+    return (
+      <button
+        type="button"
+        className="issue-action"
+        disabled={!enabled}
+        onClick={() => start({ kind, field, issue: i })}
+      >
+        {kind === "fix"
+          ? (i === mismatch ? rec : fixLabel(i, lang))
+          : (kind === "confirm"
+              ? t("Check captured value", "Semak nilai yang dibaca")
+              : t("Review", "Semak")) +
+            " · " +
+            label(field)}
+      </button>
+    )
+  }
   const originalReceipt = <OriginalReceipt record={record} bm={lang==="ms"}/>
   return (
     <section className="seller-corrections">
+      <ExplanationButton key={lang + record.revision + JSON.stringify(result.issues)}
+        draft={d} issues={result.issues} lang={lang} renderAction={issueAction} />
       {originalReceipt}
       {mismatch && target !== undefined && typeof current === "number" && (
         <div className="amount-review">
@@ -266,16 +353,6 @@ export function ReviewTools({
               <dd>{formatRM(Math.abs(current - target))}</dd>
             </div>
           </dl>
-          <button
-            type="button"
-            className="primary"
-            disabled={!enabled}
-            onClick={() =>
-              start({ kind: "fix", field: mismatch.field, issue: mismatch })
-            }
-          >
-            {rec}
-          </button>
         </div>
       )}
       {captured !== undefined && captured !== d.totals.total && (
@@ -287,40 +364,6 @@ export function ReviewTools({
           {d.totals.total === undefined ? "—" : formatRM(d.totals.total)}
         </p>
       )}
-      {result.issues
-        .filter((i) => i !== mismatch)
-        .map((i, idx) => {
-          const kind = i.fix
-            ? "fix"
-            : i.code === "LOW_CONFIDENCE"
-              ? "confirm"
-              : "edit"
-          const field =
-            i.field === "buyer.address" && kind === "edit"
-              ? "buyer.address.line1"
-              : i.field
-          if (
-            !Field.safeParse(field).success ||
-            (kind === "edit" && !fields.includes(field))
-          )
-            return null
-          return (
-            <button
-              type="button"
-              key={idx}
-              disabled={!enabled}
-              onClick={() => start({ kind, field, issue: i })}
-            >
-              {kind === "fix"
-                ? fixLabel(i, lang)
-                : (kind === "confirm"
-                    ? t("Check captured value", "Semak nilai yang dibaca")
-                    : t("Review", "Semak")) +
-                  " · " +
-                  label(field)}
-            </button>
-          )
-        })}
       <div className="invoice-edit-actions">
         <button
           type="button"
@@ -341,7 +384,12 @@ export function ReviewTools({
             close()
           }}
         >
-          <h2 id="correction-title">{heading}</h2>
+          <div className="correction-heading">
+            <h2 id="correction-title">{heading}</h2>
+            <button type="button" disabled={working} onClick={close} aria-label={t("Close", "Tutup")}>
+              <span aria-hidden="true">×</span>
+            </button>
+          </div>
           {originalReceipt}
           {mode.kind === "fix" ? (
             <>
@@ -390,27 +438,16 @@ export function ReviewTools({
             </>
           ) : (
             <>
-              {mode.kind === "edit" && (
-                <label>
-                  {t("Field", "Medan")}
-                  <select
-                    value={mode.field}
-                    onChange={(e) => start({ ...mode, field: e.target.value })}
-                  >
-                    {fields.map((f) => (
-                      <option key={f} value={f}>
-                        {label(f)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              {mode.kind === "edit" && !mode.issue && (
+                <InvoiceFieldPicker title={t("Field", "Medan")} field={mode.field}
+                  fields={fields} label={label} onSelect={field => start({ ...mode, field })} />
               )}
               <label>
                 {label(mode.field)}
                 {isMoney(mode.field) ? " (RM)" : ""}
                 {mode.field === "buyer.type" ? (
                   <select
-                    autoFocus
+                    data-field-input
                     value={value}
                     onChange={(e) => setValue(e.target.value)}
                   >
@@ -426,7 +463,7 @@ export function ReviewTools({
                   </select>
                 ) : (
                   <input
-                    autoFocus
+                    data-field-input
                     value={value}
                     readOnly={mode.field === "buyer.address"}
                     onChange={(e) => setValue(e.target.value)}
@@ -462,9 +499,6 @@ export function ReviewTools({
             </p>
           )}
           <div className="correction-actions">
-            <button type="button" disabled={working} onClick={close}>
-              {t("Cancel", "Batal")}
-            </button>
             {stale ? (
               <button type="button" onClick={reload} disabled={working}>
                 {t("Reload current draft", "Muat semula draf")}
