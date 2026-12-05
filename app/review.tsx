@@ -1,7 +1,7 @@
 "use client"
 import Link from "next/link"
-import { useCallback, useState } from "react"
-import { DraftRecord } from "@/lib/schemas"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { DraftRecord, SubmissionStatus } from "@/lib/schemas"
 import { formatRM } from "@/lib/money"
 import { api, useResource } from "./client"
 import { LoadState, useShell } from "./shell"
@@ -28,6 +28,76 @@ function Editor({ initial }: { initial: DraftRecord }) {
     [busy, load] = useState(false),
     [message, notify] = useState<"stale" | "savedOk" | "error">()
   const d = record.draft
+  const locked = record.status !== "draft"
+  const sending = useRef(false)
+  const [submitError, setSubmitError] = useState("")
+  const [attempt, retryStatus] = useState(0)
+  const title = {
+    draft: t.draft,
+    submitted: bm
+      ? "Dihantar · Menunggu semakan demo"
+      : "Submitted · Awaiting simulator",
+    valid: bm ? "Sah dalam simulasi" : "Mock valid",
+    invalid: bm ? "Tidak sah dalam simulasi" : "Mock invalid",
+    cancelled: bm ? "Dibatalkan" : "Cancelled",
+  }[record.status]
+  useEffect(() => {
+    if (record.status !== "submitted") return
+    const ac = new AbortController()
+    let timer: ReturnType<typeof setTimeout>
+    async function check() {
+      try {
+        const s = await api(
+          "drafts/" + record.id + "/status",
+          SubmissionStatus,
+          "GET",
+          undefined,
+          ac.signal,
+        )
+        if (ac.signal.aborted) return
+        if (s.status === "submitted") {
+          timer = setTimeout(() => void check(), 800)
+          return
+        }
+        const fresh = await api(
+          "drafts/" + record.id,
+          DraftRecord,
+          "GET",
+          undefined,
+          ac.signal,
+        )
+        if (!ac.signal.aborted) {
+          setRecord(fresh)
+          setSubmitError("")
+        }
+      } catch {
+        if (!ac.signal.aborted) setSubmitError("STATUS")
+      }
+    }
+    void check()
+    return () => {
+      clearTimeout(timer)
+      ac.abort()
+    }
+  }, [record.id, record.status, attempt])
+  async function submit() {
+    if (locked || busy || sending.current || name !== (d.buyer.name ?? ""))
+      return
+    sending.current = true
+    load(true)
+    setSubmitError("")
+    try {
+      await api("drafts/" + record.id + "/submit", SubmissionStatus, "POST", {
+        revision: record.revision,
+      })
+      setRecord(await api("drafts/" + record.id, DraftRecord))
+    } catch (e) {
+      setSubmitError(e instanceof Error ? e.message : "ERROR")
+    } finally {
+      sending.current = false
+      load(false)
+    }
+  }
   const onFresh = useCallback(
     (next: DraftRecord) => {
       // Leave the seller's unsaved edit and its base revision intact for conflict handling.
@@ -69,19 +139,74 @@ function Editor({ initial }: { initial: DraftRecord }) {
       <div className="eyebrow">{bm ? "02 / SEMAK" : "02 / CHECK"}</div>
       <h1>{record.invoiceNo}</h1>
       <p>
-        {t.draft} ·{" "}
+        {title} ·{" "}
         {new Intl.DateTimeFormat(bm ? "ms-MY" : "en-MY", {
           dateStyle: "medium",
           timeStyle: "short",
           timeZone: "Asia/Kuala_Lumpur",
         }).format(new Date(record.updatedAt))}
       </p>
-      <DraftCheck
-        key={record.revision}
-        record={record}
-        lang={lang}
-        onFresh={onFresh}
-      />
+      {submitError && (
+        <p className="notice" role="alert">
+          {submitError === "STATUS"
+            ? bm
+              ? "Gagal menyemak status."
+              : "Could not check the simulator status."
+            : bm
+              ? "Tidak dapat mengesahkan penghantaran. Muat semula untuk menyemak status dan draf tersimpan."
+              : "Submission could not be confirmed. Reload to check the status and saved draft."}
+        </p>
+      )}
+      {locked ? (
+        <section className="card" aria-live="polite">
+          <h2>{title}</h2>
+          <p>
+            {bm
+              ? "Simulasi tempatan sahaja. Tiada penghantaran rasmi."
+              : "Local simulation only. No official filing."}
+          </p>
+          {record.snapshot?.uuid && (
+            <p>
+              {bm ? "Rujukan simulasi" : "Simulator reference"} ·{" "}
+              {record.snapshot.uuid}
+            </p>
+          )}
+          {record.snapshot?.validatedAt && (
+            <p>
+              {bm ? "Masa semakan" : "Checked at"} ·{" "}
+              {new Date(record.snapshot.validatedAt).toLocaleString(
+                bm ? "ms-MY" : "en-MY",
+                { timeZone: "Asia/Kuala_Lumpur" },
+              )}{" "}
+              MYT
+            </p>
+          )}
+          {record.snapshot?.mockReason && (
+            <p>
+              {bm ? "Sebab" : "Reason"} · {record.snapshot.mockReason}
+            </p>
+          )}
+          {record.status === "submitted" && (
+            <button
+              onClick={() => {
+                setSubmitError("")
+                retryStatus((v) => v + 1)
+              }}
+            >
+              {bm ? "Semak status" : "Check status"}
+            </button>
+          )}
+        </section>
+      ) : (
+        <DraftCheck
+          key={record.revision}
+          record={record}
+          lang={lang}
+          onFresh={onFresh}
+          submit={submit}
+          canSubmit={!busy && name === (d.buyer.name ?? "")}
+        />
+      )}
       <form
         className="card"
         onSubmit={(e) => {
@@ -94,7 +219,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
           <input
             value={name}
             maxLength={500}
-            disabled={busy}
+            disabled={busy || locked}
             onChange={(e) => {
               setName(e.target.value)
               notify(undefined)
@@ -122,13 +247,15 @@ function Editor({ initial }: { initial: DraftRecord }) {
         {record.derivedFields.includes("totals.total") && (
           <small>{t.calculated}</small>
         )}
-        <p>{t.note}</p>
-        <button
-          className="primary"
-          disabled={busy || name === (d.buyer.name ?? "")}
-        >
-          {busy ? t.wait : t.save}
-        </button>
+        {!locked && <p>{t.note}</p>}
+        {!locked && (
+          <button
+            className="primary"
+            disabled={busy || name === (d.buyer.name ?? "")}
+          >
+            {busy ? t.wait : t.save}
+          </button>
+        )}
       </form>
     </>
   )

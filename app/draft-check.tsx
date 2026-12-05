@@ -8,10 +8,14 @@ export function DraftCheck({
   record,
   lang,
   onFresh,
+  submit,
+  canSubmit,
 }: {
   record: DraftRecord
   lang: "ms" | "en"
   onFresh: (r: DraftRecord) => void
+  submit: () => void
+  canSubmit: boolean
 }) {
   const [result, set] = useState<Validation>(),
     [failed, fail] = useState(false)
@@ -98,6 +102,16 @@ export function DraftCheck({
       <button type="button" onClick={() => again((n) => n + 1)}>
         {bm ? "Semak semula" : "Recheck draft"}
       </button>
+      {result?.ready && (
+        <button
+          type="button"
+          className="primary"
+          onClick={submit}
+          disabled={!canSubmit}
+        >
+          {bm ? "Hantar demo" : "Submit demo"}
+        </button>
+      )}
       {!!result?.requestFields.length && record.status === "draft" && (
         <RequestPanel
           record={record}

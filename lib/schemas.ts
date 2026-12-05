@@ -114,6 +114,8 @@ export const SubmissionSnapshot = z.strictObject({
   submittedAt: timestamp,
   uuid: required.optional(),
   validatedAt: timestamp.optional(),
+  submissionUID: required.optional(),
+  mockReason: required.optional(),
 })
 export const DraftRecord = z.strictObject({
   id: z.uuid(),
@@ -217,6 +219,8 @@ export const SubmissionStatus = z.strictObject({
   status: Status,
   submissionUID: required.optional(),
   uuid: required.optional(),
+  validatedAt: timestamp.optional(),
+  reason: required.optional(),
 })
 export const RequestInput = z.strictObject({ revision, lang: Language })
 export const RequestResult = z.strictObject({

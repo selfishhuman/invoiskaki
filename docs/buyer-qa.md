@@ -1,6 +1,6 @@
 # D1 buyer handoff
 
-**Pass condition for fixture 06.** A seller requests the missing company TIN for Ahmad Catering's RM12,400 order. The buyer enters one identifier, ticks consent and receives a receipt. The seller's saved review refreshes to ready. The existing BRN stays unchanged. Submission and PDF are separate tickets.
+**Pass condition for fixture 06.** A seller requests the missing company TIN for Ahmad Catering's RM12,400 order. The buyer enters one identifier, ticks consent and receives a receipt. The seller's saved review refreshes to ready. The existing BRN stays unchanged. Continue with the [D2 simulator walkthrough](simulator-qa.md) to submit it locally. PDF is the next ticket.
 
 ## Try it on the same laptop
 

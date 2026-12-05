@@ -49,6 +49,10 @@ Generate at least 128 random bits per request, store only a digest and expire af
 
 Build UBL 2.1 JSON using the [unsigned sample](../prep-data/ubl-invoice-1.0-sample.json). Encode the exact UTF-8 bytes as base64 and hash those bytes with SHA-256 hex. POST /api/v1.0/documentsubmissions/ locally. Follow [envelope and limits](../prep-data/submit-api.md). Return 409 on failed app preflight, 422 and Retry-After on identical payload within ten minutes. Persist accepted and rejected entries separately. Poll GET /api/v1.0/documents/{uuid}/details. Independently check decoded structure, hash, totals, identifier shape and time. Simulate Submitted then Valid or Invalid. Store a snapshot and simulated time. Never issue real credentials, signatures or verification links.
 
+## D2 simulator handoff
+
+Draft submission returns HTTP 202 and submitted on local acceptance. Poll the status endpoint for valid or invalid, simulator IDs, decision time and an optional reason. The snapshot freezes seller, complete order, invoice reference and submission time. D3 reads those saved values. The current mock supports unsigned MYR, tax type 06 and zero tax. See the [simulator acceptance guide](simulator-qa.md).
+
 ## C2 language handoff
 
 Import `explainIssue(issue, lang)` and `fixLabel(issue, lang)` from `@/lib/explain` for the review screen. The explanation endpoint uses the same templates. Rendering an explanation or fix label never changes the draft. For D1, call `buyerMessage(record, validation.requestFields, formUrl, lang)` with a fresh server assessment and the form URL just issued. A null result means no message should be offered. A string is a preview for the seller to share manually. The helper stores and sends nothing.

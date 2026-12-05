@@ -5,7 +5,6 @@ import { OrderDraft, SellerProfile, Validation } from "@/lib/schemas"
 import { enrich } from "@/lib/enrich"
 import { stateCodeFor, unitCodeFor } from "@/lib/codes"
 import { POST } from "@/app/api/validate/route"
-import { POST as submit } from "@/app/api/drafts/[id]/submit/route"
 
 const now = new Date("2026-12-05T02:30:00Z")
 const seller = SellerProfile.parse({
@@ -214,7 +213,7 @@ describe("A2 · fixture results at a fixed issue time", () => {
     d.lines[0].unitPrice = Number.MAX_SAFE_INTEGER
     expect(check(d).issues.map((i) => i.code)).toContain("TOTAL_MISMATCH")
   })
-  it("API · returns deterministic results without mutating state; submission stays closed", async () => {
+  it("API · returns deterministic results without accepting a readiness override", async () => {
     vi.useFakeTimers()
     vi.setSystemTime(now)
     const d = draft(6)
@@ -232,6 +231,5 @@ describe("A2 · fixture results at a fixed issue time", () => {
     expect((await POST(req({ draft: d, seller, ready: true }))).status).toBe(
       400,
     )
-    expect(submit().status).toBe(503)
   })
 })

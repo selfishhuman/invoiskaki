@@ -46,6 +46,13 @@ test("06 seller and isolated buyer complete a TIN-only request through the buyer
     const gateway = new URL(url).origin
     expect((await request.get(gateway + "/api/seller")).status()).toBe(404)
     expect((await request.get(gateway + "/api/drafts")).status()).toBe(404)
+    await page.getByRole("button", { name: "Submit demo" }).click()
+    await expect(
+      page.getByRole("heading", { name: "Submitted · Awaiting simulator" }),
+    ).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Mock valid" })).toBeVisible(
+      { timeout: 12000 },
+    )
     await page.goto("/menu")
     await expect(page.getByText("completed · TIN").first()).toBeVisible()
   } finally {

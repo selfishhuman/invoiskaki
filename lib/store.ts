@@ -15,6 +15,7 @@ import { AppError } from "./errors"
 import { enrich } from "./enrich"
 import { assess, routeFor } from "./rules"
 import { buyerOperations, buyerTable } from "./buyer-requests"
+import { mockOperations, mockTables } from "./mock/store"
 
 // Synthetic profile. TODO(lead) verify the demo MSIC before any real integration.
 const seed = SellerProfile.parse({
@@ -60,6 +61,7 @@ export function withStore<T>(
       CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, number TEXT UNIQUE NOT NULL, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS sequences (year TEXT PRIMARY KEY, n INTEGER NOT NULL);`)
     db.exec(buyerTable)
+    db.exec(mockTables)
     db.prepare("INSERT OR IGNORE INTO seller VALUES(1,?)").run(
       JSON.stringify(seed),
     )
@@ -93,10 +95,11 @@ function operations(db: DatabaseSync) {
       record.route = routeFor(record.draft, seller())
     return record
   }
+  const mock = mockOperations(db, transaction, get, seller)
   return {
     ...buyerOperations(db, transaction, get, seller),
     seller,
-    get,
+    ...mock,
     patchSeller(input: SellerPatch) {
       return transaction(() => {
         const next = SellerProfile.parse({
@@ -110,6 +113,7 @@ function operations(db: DatabaseSync) {
       })
     },
     list(now = new Date()): Summary[] {
+      mock.settleAll(now)
       const profile = seller()
       return db
         .prepare("SELECT body FROM drafts ORDER BY rowid DESC")

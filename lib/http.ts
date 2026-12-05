@@ -15,8 +15,12 @@ export async function handle(work: () => Response | Promise<Response>) {
   try {
     return await work()
   } catch (error) {
-    if (error instanceof AppError)
-      return failure(error.status, error.code, error.message)
+    if (error instanceof AppError) {
+      const response = failure(error.status, error.code, error.message)
+      if (error.retryAfter !== undefined)
+        response.headers.set("Retry-After", String(error.retryAfter))
+      return response
+    }
     return failure(
       500,
       "INTERNAL",
