@@ -8,7 +8,7 @@ A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask 
 
 ## Start here
 
-**A1 is ready for local testing.** With Node 24, run `npm ci` and `npm run dev`, then open [InvoisKaki](http://127.0.0.1:3000). Create, rename and reopen sample drafts in English or BM. No key is required. Validation and submission remain disabled. See the [setup and API handoff](docs/foundation.md).
+**A2 is ready for local testing.** With Node 24, run `npm ci` and `npm run dev`, then open [InvoisKaki](http://127.0.0.1:3000). Create, rename and reopen sample drafts in English or BM. No key is required. Saved drafts now show deterministic checks. Submission remains disabled. See the [A2 QA guide](docs/validation.md). See the [setup and API handoff](docs/foundation.md).
 
 1. **[Read the team briefing](docs/team.md)** for assignments. For interactive copy buttons, clone the repo or download its ZIP, extract it and open [TEAM.html](TEAM.html) in a browser.
 2. Use this folder as the Git and Codex project root. Run `node scripts/check.mjs` with Node 24. The kit needs no packages or keys.

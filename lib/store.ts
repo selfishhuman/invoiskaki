@@ -12,6 +12,8 @@ import {
   UpdateDraft,
 } from "./schemas"
 import { AppError } from "./errors"
+import { enrich } from "./enrich"
+import { routeFor } from "./rules"
 
 // Synthetic profile. TODO(lead) verify the demo MSIC before any real integration.
 const seed = SellerProfile.parse({
@@ -84,7 +86,9 @@ function operations(db: DatabaseSync) {
   function get(id: string) {
     const row = db.prepare("SELECT body FROM drafts WHERE id=?").get(id)
     if (!row) throw new AppError(404, "NOT_FOUND", "Draft not found.")
-    return DraftRecord.parse(JSON.parse(String(row.body)))
+    const record = DraftRecord.parse(JSON.parse(String(row.body)))
+    if (record.status === "draft") record.route = routeFor(record.draft, seller())
+    return record
   }
   return {
     seller,
@@ -102,6 +106,7 @@ function operations(db: DatabaseSync) {
       })
     },
     list(): Summary[] {
+      const profile = seller()
       return db
         .prepare("SELECT body FROM drafts ORDER BY rowid DESC")
         .all()
@@ -113,7 +118,7 @@ function operations(db: DatabaseSync) {
             invoiceNo,
             revision,
             status,
-            route,
+            route: status === "draft" ? routeFor(draft, profile) : route,
             updatedAt,
             buyerName: draft.buyer.name,
             total: draft.totals.total,
@@ -121,13 +126,15 @@ function operations(db: DatabaseSync) {
         })
     },
     create(input: CreateDraft, now = new Date()) {
-      const { draft, derivedFields } = CreateDraft.parse(input)
+      const captured = CreateDraft.parse(input)
       const stamp = now.toISOString()
       const year = new Intl.DateTimeFormat("en-GB", {
         timeZone: "Asia/Kuala_Lumpur",
         year: "numeric",
       }).format(now)
       return transaction(() => {
+        const profile = seller()
+        const { draft, derivedFields } = enrich(captured, profile)
         const seq = db
           .prepare(
             "INSERT INTO sequences VALUES(?,1) ON CONFLICT(year) DO UPDATE SET n=n+1 RETURNING n",
@@ -141,7 +148,7 @@ function operations(db: DatabaseSync) {
           draft: { ...draft, issueDate: stamp },
           confirmed: {},
           derivedFields,
-          route: "undecided",
+          route: routeFor(draft, profile),
           status: "draft",
           createdAt: stamp,
           updatedAt: stamp,
@@ -182,7 +189,7 @@ function operations(db: DatabaseSync) {
           draft,
           confirmed: matches,
           derivedFields,
-          route: "undecided",
+          route: routeFor(draft, seller()),
           revision: revision + 1,
           updatedAt: now.toISOString(),
         })

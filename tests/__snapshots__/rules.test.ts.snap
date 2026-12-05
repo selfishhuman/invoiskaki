@@ -1,0 +1,160 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`A2 · fixture results at a fixed issue time > snapshot of fixture 1 1`] = `
+{
+  "issues": [],
+  "ready": true,
+  "requestFields": [],
+  "route": "individual",
+}
+`;
+
+exports[`A2 · fixture results at a fixed issue time > snapshot of fixture 2 1`] = `
+{
+  "issues": [
+    {
+      "code": "MISSING_BUYER_TIN",
+      "field": "buyer.tin",
+      "message": "Ask the company for its TIN.",
+      "rule": "Demo assumption · business identifiers and address",
+      "severity": "error",
+    },
+    {
+      "code": "MISSING_BUYER_BRN",
+      "field": "buyer.brn",
+      "message": "Ask the company for its registration number.",
+      "rule": "Demo assumption · business identifiers and address",
+      "severity": "error",
+    },
+    {
+      "code": "MISSING_REQUIRED_FIELD",
+      "field": "buyer.address",
+      "message": "Check the incomplete business billing address.",
+      "rule": "Demo assumption · business identifiers and address",
+      "severity": "warning",
+    },
+  ],
+  "ready": false,
+  "requestFields": [
+    "buyer.tin",
+    "buyer.brn",
+  ],
+  "route": "individual",
+}
+`;
+
+exports[`A2 · fixture results at a fixed issue time > snapshot of fixture 3 1`] = `
+{
+  "issues": [
+    {
+      "code": "OVER_10K_INDIVIDUAL",
+      "field": "buyer.idNo",
+      "message": "An individual invoice needs buyer identification for this amount.",
+      "params": {
+        "total": 1240000,
+      },
+      "rule": "Demo F4/F5 · SG §16.2, §3.6.2 and §3.7.2",
+      "severity": "error",
+    },
+  ],
+  "ready": false,
+  "requestFields": [],
+  "route": "individual",
+}
+`;
+
+exports[`A2 · fixture results at a fixed issue time > snapshot of fixture 4 1`] = `
+{
+  "issues": [
+    {
+      "code": "MISSING_REQUIRED_FIELD",
+      "field": "buyer.type",
+      "message": "Complete or check buyer.type.",
+      "rule": "Demo contract · complete individual invoice",
+      "severity": "error",
+    },
+    {
+      "code": "TOTAL_MISMATCH",
+      "field": "totals.total",
+      "fix": {
+        "label": "Use calculated amounts",
+        "set": [
+          {
+            "path": "totals.subtotal",
+            "value": 25500,
+          },
+          {
+            "path": "totals.total",
+            "value": 25500,
+          },
+        ],
+      },
+      "message": "The line amounts add up to RM255.00 before tax.",
+      "params": {
+        "subtotal": 25500,
+      },
+      "rule": "Demo contract · integer sen and line discounts",
+      "severity": "error",
+    },
+    {
+      "code": "LOW_CONFIDENCE",
+      "field": "buyer.type",
+      "message": "Check the captured value.",
+      "params": {
+        "score": 0.55,
+      },
+      "rule": "Demo contract · human check below 0.70",
+      "severity": "warning",
+    },
+    {
+      "code": "LOW_CONFIDENCE",
+      "field": "lines.1.qty",
+      "message": "Check the captured value.",
+      "params": {
+        "score": 0.62,
+      },
+      "rule": "Demo contract · human check below 0.70",
+      "severity": "warning",
+    },
+  ],
+  "ready": false,
+  "requestFields": [],
+  "route": "undecided",
+}
+`;
+
+exports[`A2 · fixture results at a fixed issue time > snapshot of fixture 5 1`] = `
+{
+  "issues": [
+    {
+      "code": "CONSOLIDATION_ALLOWED",
+      "field": "buyer.type",
+      "message": "This order is eligible for the demo consolidation route.",
+      "rule": "Demo F4/F5 · SG §16.2, §3.6.2 and §3.7.2",
+      "severity": "info",
+    },
+  ],
+  "ready": false,
+  "requestFields": [],
+  "route": "consolidation",
+}
+`;
+
+exports[`A2 · fixture results at a fixed issue time > snapshot of fixture 6 1`] = `
+{
+  "issues": [
+    {
+      "code": "MISSING_BUYER_TIN",
+      "field": "buyer.tin",
+      "message": "Ask the company for its TIN.",
+      "rule": "Demo assumption · business identifiers and address",
+      "severity": "error",
+    },
+  ],
+  "ready": false,
+  "requestFields": [
+    "buyer.tin",
+  ],
+  "route": "individual",
+}
+`;

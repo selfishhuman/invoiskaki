@@ -18,7 +18,6 @@ import { GET as get, PUT as update } from "@/app/api/drafts/[id]/route"
 import { GET as catalog } from "@/app/api/fixtures/route"
 import { GET as seller, PATCH as patch } from "@/app/api/seller/route"
 import { POST as submit } from "@/app/api/drafts/[id]/submit/route"
-import { POST as validate } from "@/app/api/validate/route"
 import { POST as mock } from "@/app/api/v1.0/documentsubmissions/route"
 
 let directory: string
@@ -59,7 +58,6 @@ describe("A1 · local contract", () => {
       expect(record).toMatchObject({
         revision: 1,
         status: "draft",
-        route: "undecided",
         confirmed: {},
       })
       expect(record.invoiceNo).toMatch(/^INV-\d{4}-\d{4}$/)
@@ -183,7 +181,7 @@ describe("A1 · local contract", () => {
   })
   it("fails closed even for a complete fixture and leaves its record untouched", async () => {
     const original = await first()
-    for (const call of [validate, submit, mock]) {
+    for (const call of [submit, mock]) {
       const response = call()
       expect(response.status).toBe(503)
       expect(await response.json()).toMatchObject({

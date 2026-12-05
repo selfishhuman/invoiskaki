@@ -5,6 +5,7 @@ import { z } from "zod"
 import { ApiError, DraftRecord, Summary } from "@/lib/schemas"
 import { formatRM } from "@/lib/money"
 import { Fixture } from "@/lib/fixture-schema"
+import { DraftCheck } from "./draft-check"
 
 const copy = {
   en: {
@@ -25,7 +26,7 @@ const copy = {
     error: "Could not load or save. Please try again.",
     stale:
       "Another edit was saved. Reopen the draft to see the latest version.",
-    note: "You can save this draft. Validation and submission are still unavailable.",
+    note: "Save edits to recheck this draft. Submission is unavailable.",
     lines: "Order details",
     unknown: "Unnamed buyer",
     choose: "Select an order",
@@ -50,7 +51,7 @@ const copy = {
     loading: "Memuatkan…",
     error: "Gagal memuatkan atau menyimpan. Sila cuba lagi.",
     stale: "Draf telah berubah. Buka semula untuk melihat versi terkini.",
-    note: "Anda boleh menyimpan draf ini. Semakan dan penghantaran belum tersedia.",
+    note: "Simpan perubahan untuk menyemak semula draf. Penghantaran belum tersedia.",
     lines: "Butiran pesanan",
     unknown: "Pembeli tanpa nama",
     choose: "Pilih pesanan",
@@ -189,6 +190,11 @@ export function Workspace() {
                 timeZone: "Asia/Kuala_Lumpur",
               }).format(new Date(record.updatedAt))}
             </p>
+            <DraftCheck
+              key={record.id + ":" + record.revision}
+              record={record}
+              lang={lang}
+            />
             <form
               className="card"
               onSubmit={(e) => {

@@ -7,7 +7,7 @@
 Use strict Zod input schemas and inferred TS types. Separate incomplete editable input from complete submission output. Missing values stay absent and surface issues. Never manufacture zero or an identifier to satisfy a schema. Use the six [examples](../fixtures/manifest.json) as executable input shapes.
 
 - Address has line1, optional line2, city, postcode, state code and country MYS. Support partial capture.
-- OrderDraft has source (whatsapp, photo, text or reserved voice), buyer, lines, totals, issueDate (UTC ISO), confidence (field path to 0…1). Buyer type is business, individual or unknown with optional name, tin, brn, idNo, phone, email and address.
+- Optional individualRequested and restrictedActivity are explicit seller inputs. An explicit individual request is honoured in either demo regime. See [A2 examples](validation.md). OrderDraft has source (whatsapp, photo, text or reserved voice), buyer, lines, totals, issueDate (UTC ISO), confidence (field path to 0…1). Buyer type is business, individual or unknown with optional name, tin, brn, idNo, phone, email and address.
 - Lines have description, qty, unit as written, unitPrice, optional line discount, classification and taxType. Amounts including totals.subtotal, tax and total are integer sen in MYR. Parse decimals exactly, round line amounts to sen, subtract line discounts once, then sum. Preserve stated totals, flag mismatches and mark calculated values separately. Refresh issueDate once on creation, including cached inputs. No silent clock reset during validation.
 - SellerProfile has name, tin, brn, msic, msicDescription, sstRegistered, optional sstNo, address, phone, optional email and regime (full or relaxation). Seed synthetic catering data. MSIC belongs to seller.
 - Issue has code, field, severity (error, warning, info), rule citation or demo assumption, English message, optional params and optional fix {label,set:[{path,value}]}. Allowlist patch paths. Explanation has code, field, text in the requested language. Preserve count, order and facts.
@@ -32,7 +32,7 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 |---|---|---|
 | A | GET fixtures, GET/PATCH seller | Manifest with demo drafts, current profile or updated profile |
 | A | GET/POST drafts, GET/PUT drafts/[id] | List summaries, create from {draft}, fetch record, save {revision,draft,confirmed}. Return current record on success |
-| A | POST validate | {draft,seller} → {issues,route,ready,requestFields}. Submit always reloads trusted data |
+| A | POST validate | {draft,seller,confirmed?} → {issues,route,ready,requestFields}. Submit always reloads trusted data |
 | C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. 503 on unknown cache input |
 | C | POST explain | {issues,lang} → {explanations}. lang is ms or en |
 | D | POST drafts/[id]/buyer-request, GET requests | {revision,lang} → {formUrl,message,waLink,expiresAt,fields}. List request metadata and states |
