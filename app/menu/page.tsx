@@ -1,14 +1,11 @@
 "use client"
 import { useShell, Profile } from "../shell"
 import { useResource } from "../client"
-import { z } from "zod"
-// D1 owns request tokens and actions. B1 only reads public-safe state counts.
-const requests = z.array(
-  z.object({ state: z.enum(["pending", "completed", "expired"]) }),
-)
+import Link from "next/link"
+import { RequestHistory } from "@/lib/schemas"
 export default function Menu() {
   const { bm, language } = useShell(),
-    r = useResource("requests", requests)
+    r = useResource("requests", RequestHistory)
   return (
     <>
       <div className="eyebrow">{bm ? "RUANG PENJUAL" : "SELLER WORKSPACE"}</div>
@@ -52,6 +49,25 @@ export default function Menu() {
           {r.error && r.error !== "NOT_IMPLEMENTED" && (
             <button onClick={r.retry}>{bm ? "Cuba lagi" : "Retry"}</button>
           )}
+          {r.data?.map((item, index) => (
+            <div className="row" key={item.draftId + index}>
+              <Link className="request-history-link" href={"/review/" + item.draftId}>{item.invoiceNo}</Link>
+              <span>
+                {bm
+                  ? {
+                      pending: "Menunggu",
+                      completed: "Selesai",
+                      revoked: "Dibatalkan",
+                      expired: "Tamat tempoh",
+                    }[item.state]
+                  : item.state}{" "}
+                ·{" "}
+                {item.fields
+                  .map((f) => (f === "buyer.tin" ? "TIN" : "BRN"))
+                  .join(" + ")}
+              </span>
+            </div>
+          ))}
         </section>
         <aside className="card">
           <h2>{bm ? "Pasang InvoisKaki" : "Install InvoisKaki"}</h2>

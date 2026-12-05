@@ -53,7 +53,7 @@ Design at 390px first. Use a single column, safe-area padding and 44px targets. 
 
 ## Buyer journey
 
-Only a business request can create a short, expiring bearer link. Preview a BM or EN WhatsApp message, use the native share sheet, and offer copy or open WhatsApp. The seller chooses whether to send. Never send automatically.
+Only a business request can create a short, expiring bearer link. Show the URL on its own and let the seller copy it or share it through the native share sheet. The link opens the buyer form in the selected language. The seller chooses whether to send.
 
 The buyer sees supplier, invoice reference, total, optional masked context and only requested inputs. Use field hints, format checks, language switch and explicit consent to use these details for this invoice. Explain expiry and how to contact the seller. On success show a receipt, close the request and refresh the seller view. Only fresh validation can unlock submission. Expired, consumed or replaced links reveal no record.
 

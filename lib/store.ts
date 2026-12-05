@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite"
 import { isDeepStrictEqual } from "node:util"
 import {
   CreateDraft,
+  ReviewAction,
   DraftRecord,
   SellerPatch,
   SellerProfile,
@@ -13,7 +14,11 @@ import {
 } from "./schemas"
 import { AppError } from "./errors"
 import { enrich } from "./enrich"
+import receipt04 from "../fixtures/04-handwritten-receipt.expected.json"
+import { reviewChange } from "./review-change"
 import { assess, routeFor } from "./rules"
+import { buyerOperations, ensureBuyerTable } from "./buyer-requests"
+import { mockOperations, mockTables } from "./mock/store"
 
 // Synthetic profile. TODO(lead) verify the demo MSIC before any real integration.
 const seed = SellerProfile.parse({
@@ -58,6 +63,8 @@ export function withStore<T>(
       CREATE TABLE IF NOT EXISTS seller (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, number TEXT UNIQUE NOT NULL, body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS sequences (year TEXT PRIMARY KEY, n INTEGER NOT NULL);`)
+    ensureBuyerTable(db)
+    db.exec(mockTables)
     db.prepare("INSERT OR IGNORE INTO seller VALUES(1,?)").run(
       JSON.stringify(seed),
     )
@@ -91,9 +98,53 @@ function operations(db: DatabaseSync) {
       record.route = routeFor(record.draft, seller())
     return record
   }
+  function persist(
+    id: string,
+    input: UpdateDraft,
+    now: Date,
+    calculated: string[] = [],
+  ) {
+    const { revision, draft, confirmed } = UpdateDraft.parse(input)
+    const current = get(id)
+    if (current.revision !== revision)
+      throw new AppError(
+        409,
+        "STALE_REVISION",
+        "Reload the latest draft before saving.",
+      )
+    if (current.status !== "draft" || current.snapshot)
+      throw new AppError(409, "LOCKED", "This invoice is locked.")
+    const matches = Object.fromEntries(
+      Object.entries(confirmed).filter(([field, value]) =>
+        isDeepStrictEqual(fieldAt(draft, field), value),
+      ),
+    )
+    const derivedFields = current.derivedFields.filter((field) =>
+      isDeepStrictEqual(fieldAt(current.draft, field), fieldAt(draft, field)),
+    )
+    const next = DraftRecord.parse({
+      ...current,
+      draft,
+      confirmed: matches,
+      derivedFields: [...new Set([...derivedFields, ...calculated])],
+      route: routeFor(draft, seller()),
+      revision: revision + 1,
+      updatedAt: now.toISOString(),
+    })
+    db.prepare("UPDATE drafts SET body=? WHERE id=?").run(
+      JSON.stringify(next),
+      id,
+    )
+    db.prepare(
+      "UPDATE buyer_requests SET state='revoked' WHERE draftId=? AND state='pending' AND expiresAt>?",
+    ).run(id, now.toISOString())
+    return next
+  }
+  const mock = mockOperations(db, transaction, get, seller)
   return {
+    ...buyerOperations(db, transaction, get, seller),
     seller,
-    get,
+    ...mock,
     patchSeller(input: SellerPatch) {
       return transaction(() => {
         const next = SellerProfile.parse({
@@ -107,6 +158,7 @@ function operations(db: DatabaseSync) {
       })
     },
     list(now = new Date()): Summary[] {
+      mock.settleAll(now)
       const profile = seller()
       return db
         .prepare("SELECT body FROM drafts ORDER BY rowid DESC")
@@ -173,6 +225,12 @@ function operations(db: DatabaseSync) {
           revision: 1,
           draft: { ...draft, issueDate: stamp },
           confirmed: {},
+          capture: {
+            total: captured.derivedFields.includes("totals.total")
+              ? undefined
+              : captured.draft.totals.total,
+            receipt04: isDeepStrictEqual(captured.draft, receipt04),
+          },
           derivedFields,
           route: routeFor(draft, profile),
           status: "draft",
@@ -188,42 +246,35 @@ function operations(db: DatabaseSync) {
       })
     },
     update(id: string, input: UpdateDraft, now = new Date()) {
-      const { revision, draft, confirmed } = UpdateDraft.parse(input)
+      return transaction(() => persist(id, input, now))
+    },
+    review(
+      id: string,
+      input: ReturnType<typeof ReviewAction.parse>,
+      now = new Date(),
+    ) {
       return transaction(() => {
-        const current = get(id)
-        if (current.revision !== revision)
+        const current = get(id),
+          action = ReviewAction.parse(input)
+        if (current.revision !== action.revision)
           throw new AppError(
             409,
             "STALE_REVISION",
-            "Reload the latest draft before saving.",
+            "Reload the latest draft before reviewing.",
           )
         if (current.status !== "draft" || current.snapshot)
           throw new AppError(409, "LOCKED", "This invoice is locked.")
-        const matches = Object.fromEntries(
-          Object.entries(confirmed).filter(([field, value]) =>
-            isDeepStrictEqual(fieldAt(draft, field), value),
-          ),
-        )
-        const derivedFields = current.derivedFields.filter((field) =>
-          isDeepStrictEqual(
-            fieldAt(current.draft, field),
-            fieldAt(draft, field),
-          ),
-        )
-        const next = DraftRecord.parse({
-          ...current,
-          draft,
-          confirmed: matches,
-          derivedFields,
-          route: routeFor(draft, seller()),
-          revision: revision + 1,
-          updatedAt: now.toISOString(),
-        })
-        db.prepare("UPDATE drafts SET body=? WHERE id=?").run(
-          JSON.stringify(next),
+        const change = reviewChange(current, action, seller(), now)
+        return persist(
           id,
+          {
+            revision: action.revision,
+            draft: change.draft,
+            confirmed: change.confirmed,
+          },
+          now,
+          change.calculated,
         )
-        return next
       })
     },
   }

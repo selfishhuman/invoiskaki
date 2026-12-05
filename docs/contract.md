@@ -33,12 +33,18 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | A | GET fixtures, GET/PATCH seller | Manifest with demo drafts, current profile or updated profile |
 | A | GET/POST drafts, GET/PUT drafts/[id] | List summaries with buyer type, amount, timestamps, route, needsAction, first blocking reason and optional mock reference (no buyer identifiers or raw input), create from {draft}, fetch record, save {revision,draft,confirmed}. Return current record on success |
 | A | POST validate | {draft,seller,confirmed?} → {issues,route,ready,requestFields}. Submit always reloads trusted data |
+| B2 | POST drafts/[id]/review | Revision plus one action. Fix accepts the issue code and field, then computes the current patch on the server. Edit saves one allowlisted field. Confirm records the reviewed value for a current low-confidence field. Return the saved draft or a conflict. |
+| B2 | POST drafts/[id]/retry | Given the current rejected revision, atomically archive its result and open the next editable revision under the same invoice number. No automatic send. |
+| B2 | GET drafts/[id]/attempts and GET drafts/[id]/attempts/[revision] | Previous rejection summaries or the read-only original record. Use the PDF endpoint with attempt set to its archived revision for the original PDF. |
+| B2 | POST drafts/[id]/retry/supplier | Update one invoice-specific supplier TIN, BRN or MSIC with revision checking. An unrelated shared-profile edit alone cannot authorize resubmission. A retry requires a changed invoice payload and an explicit submit. |
+| B2 | GET drafts/[id]/receipt | Returns the synthetic receipt only for a draft captured from the matching example. Original capture metadata survives correction. |
 | C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. See [C1 limits and exact-match rules](extraction.md). 503 on unknown cache input |
 | C | POST explain | {issues,lang} → {explanations}. lang is ms or en |
 | D | POST drafts/[id]/buyer-request, GET requests | {revision,lang} → {formUrl,message,waLink,expiresAt,fields}. List request metadata and states |
 | D | GET/POST buyer-form/[token] | Minimal public context and requested paths. Accept only requested values plus consent |
+| D | DELETE drafts/[id]/buyer-request | Seller revokes one pending request with its non-secret requestId and draft revision. History distinguishes completed, pending, revoked and expired. |
 | D | POST drafts/[id]/submit, GET drafts/[id]/status | Submit {revision}, return saved status and mock IDs. Poll for terminal result |
-| D | GET drafts/[id]/pdf | PDF from current draft or immutable submitted snapshot |
+| D | GET drafts/[id]/pdf | A4 PDF from current draft or frozen snapshot. Optional lang=en or ms and view=inline (default), download or preview. Preview returns paged drawing data, filename and the same PDF bytes in base64. |
 
 A owns enrich, money, rules, codes and store. Pass derivedFields through create when present. B owns seller pages including /review/[id], preview modal, navigation and shared display language. C exports deterministic explanation, fix-label and buyer-message helpers. D owns /f/[token], buyer translations, request services, UBL, mock and PDF. D calls C's helper through A1's interface. Keep the public form separate from seller APIs. Use a trusted local demo only. Require seller authentication and transport protection before hosting externally.
 
@@ -48,6 +54,10 @@ Generate at least 128 random bits per request, store only a digest and expire af
 
 Build UBL 2.1 JSON using the [unsigned sample](../prep-data/ubl-invoice-1.0-sample.json). Encode the exact UTF-8 bytes as base64 and hash those bytes with SHA-256 hex. POST /api/v1.0/documentsubmissions/ locally. Follow [envelope and limits](../prep-data/submit-api.md). Return 409 on failed app preflight, 422 and Retry-After on identical payload within ten minutes. Persist accepted and rejected entries separately. Poll GET /api/v1.0/documents/{uuid}/details. Independently check decoded structure, hash, totals, identifier shape and time. Simulate Submitted then Valid or Invalid. Store a snapshot and simulated time. Never issue real credentials, signatures or verification links.
 
+## D2 simulator handoff
+
+Draft submission returns HTTP 202 and submitted on local acceptance. Poll the status endpoint for valid or invalid, simulator IDs, decision time and an optional reason. The snapshot freezes seller, complete order, invoice reference and submission time. D3 reads those saved values. The current mock supports unsigned MYR, tax type 06 and zero tax. See the [simulator acceptance guide](simulator-qa.md).
+
 ## C2 language handoff
 
-Import `explainIssue(issue, lang)` and `fixLabel(issue, lang)` from `@/lib/explain` for the review screen. The explanation endpoint uses the same templates. Rendering an explanation or fix label never changes the draft. For D1, call `buyerMessage(record, validation.requestFields, formUrl, lang)` with a fresh server assessment and the form URL just issued. A null result means no message should be offered. A string is a preview for the seller to share manually. The helper stores and sends nothing.
+Import `explainIssue(issue, lang)` and `fixLabel(issue, lang)` from `@/lib/explain` for the review screen. The explanation endpoint uses the same templates. Rendering an explanation or fix label never changes the draft. D1 issues a buyer link after a fresh server assessment. The response's `message` field contains the same URL as `formUrl`. Copy and Share send only that URL, with the selected language for the buyer form.

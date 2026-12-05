@@ -1,0 +1,574 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`01 creates deterministic unsigned UBL using exact bytes, MYR and integer-sen line totals 1`] = `
+{
+  "Invoice": [
+    {
+      "AccountingCustomerParty": [
+        {
+          "Party": [
+            {
+              "Contact": [
+                {
+                  "ElectronicMail": [
+                    {
+                      "_": "accounts@contoh-teknologi.example",
+                    },
+                  ],
+                },
+              ],
+              "PartyIdentification": [
+                {
+                  "ID": [
+                    {
+                      "_": "C20000000010",
+                      "schemeID": "TIN",
+                    },
+                  ],
+                },
+                {
+                  "ID": [
+                    {
+                      "_": "202301000001",
+                      "schemeID": "BRN",
+                    },
+                  ],
+                },
+              ],
+              "PartyLegalEntity": [
+                {
+                  "RegistrationName": [
+                    {
+                      "_": "Contoh Teknologi Sdn Bhd",
+                    },
+                  ],
+                },
+              ],
+              "PostalAddress": [
+                {
+                  "AddressLine": [
+                    {
+                      "Line": [
+                        {
+                          "_": "Lot 5, Jalan Contoh 1/2",
+                        },
+                      ],
+                    },
+                  ],
+                  "CityName": [
+                    {
+                      "_": "Petaling Jaya",
+                    },
+                  ],
+                  "Country": [
+                    {
+                      "IdentificationCode": [
+                        {
+                          "_": "MYS",
+                          "listAgencyID": "6",
+                          "listID": "ISO3166-1",
+                        },
+                      ],
+                    },
+                  ],
+                  "CountrySubentityCode": [
+                    {
+                      "_": "10",
+                    },
+                  ],
+                  "PostalZone": [
+                    {
+                      "_": "46000",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      "AccountingSupplierParty": [
+        {
+          "Party": [
+            {
+              "Contact": [
+                {
+                  "ElectronicMail": [
+                    {
+                      "_": "aida@example.invalid",
+                    },
+                  ],
+                  "Telephone": [
+                    {
+                      "_": "+60000000000",
+                    },
+                  ],
+                },
+              ],
+              "IndustryClassificationCode": [
+                {
+                  "_": "56210",
+                  "name": "Event catering",
+                },
+              ],
+              "PartyIdentification": [
+                {
+                  "ID": [
+                    {
+                      "_": "C20000000099",
+                      "schemeID": "TIN",
+                    },
+                  ],
+                },
+                {
+                  "ID": [
+                    {
+                      "_": "202301000099",
+                      "schemeID": "BRN",
+                    },
+                  ],
+                },
+              ],
+              "PartyLegalEntity": [
+                {
+                  "RegistrationName": [
+                    {
+                      "_": "Katering Contoh Sdn Bhd",
+                    },
+                  ],
+                },
+              ],
+              "PostalAddress": [
+                {
+                  "AddressLine": [
+                    {
+                      "Line": [
+                        {
+                          "_": "1 Jalan Contoh",
+                        },
+                      ],
+                    },
+                  ],
+                  "CityName": [
+                    {
+                      "_": "Shah Alam",
+                    },
+                  ],
+                  "Country": [
+                    {
+                      "IdentificationCode": [
+                        {
+                          "_": "MYS",
+                          "listAgencyID": "6",
+                          "listID": "ISO3166-1",
+                        },
+                      ],
+                    },
+                  ],
+                  "CountrySubentityCode": [
+                    {
+                      "_": "10",
+                    },
+                  ],
+                  "PostalZone": [
+                    {
+                      "_": "40000",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      "DocumentCurrencyCode": [
+        {
+          "_": "MYR",
+        },
+      ],
+      "ID": [
+        {
+          "_": "INV-2026-0001",
+        },
+      ],
+      "InvoiceLine": [
+        {
+          "ID": [
+            {
+              "_": "1",
+            },
+          ],
+          "InvoicedQuantity": [
+            {
+              "_": 40,
+              "unitCode": "C62",
+            },
+          ],
+          "Item": [
+            {
+              "CommodityClassification": [
+                {
+                  "ItemClassificationCode": [
+                    {
+                      "_": "022",
+                      "listID": "CLASS",
+                    },
+                  ],
+                },
+              ],
+              "Description": [
+                {
+                  "_": "Nasi briyani ayam",
+                },
+              ],
+            },
+          ],
+          "LineExtensionAmount": [
+            {
+              "_": 720,
+              "currencyID": "MYR",
+            },
+          ],
+          "Price": [
+            {
+              "PriceAmount": [
+                {
+                  "_": 18,
+                  "currencyID": "MYR",
+                },
+              ],
+            },
+          ],
+          "TaxTotal": [
+            {
+              "TaxAmount": [
+                {
+                  "_": 0,
+                  "currencyID": "MYR",
+                },
+              ],
+              "TaxSubtotal": [
+                {
+                  "TaxAmount": [
+                    {
+                      "_": 0,
+                      "currencyID": "MYR",
+                    },
+                  ],
+                  "TaxCategory": [
+                    {
+                      "ID": [
+                        {
+                          "_": "06",
+                        },
+                      ],
+                      "TaxScheme": [
+                        {
+                          "ID": [
+                            {
+                              "_": "OTH",
+                              "schemeAgencyID": "6",
+                              "schemeID": "UN/ECE 5153",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                  "TaxableAmount": [
+                    {
+                      "_": 720,
+                      "currencyID": "MYR",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "ID": [
+            {
+              "_": "2",
+            },
+          ],
+          "InvoicedQuantity": [
+            {
+              "_": 40,
+              "unitCode": "C62",
+            },
+          ],
+          "Item": [
+            {
+              "CommodityClassification": [
+                {
+                  "ItemClassificationCode": [
+                    {
+                      "_": "022",
+                      "listID": "CLASS",
+                    },
+                  ],
+                },
+              ],
+              "Description": [
+                {
+                  "_": "Teh tarik",
+                },
+              ],
+            },
+          ],
+          "LineExtensionAmount": [
+            {
+              "_": 120,
+              "currencyID": "MYR",
+            },
+          ],
+          "Price": [
+            {
+              "PriceAmount": [
+                {
+                  "_": 3,
+                  "currencyID": "MYR",
+                },
+              ],
+            },
+          ],
+          "TaxTotal": [
+            {
+              "TaxAmount": [
+                {
+                  "_": 0,
+                  "currencyID": "MYR",
+                },
+              ],
+              "TaxSubtotal": [
+                {
+                  "TaxAmount": [
+                    {
+                      "_": 0,
+                      "currencyID": "MYR",
+                    },
+                  ],
+                  "TaxCategory": [
+                    {
+                      "ID": [
+                        {
+                          "_": "06",
+                        },
+                      ],
+                      "TaxScheme": [
+                        {
+                          "ID": [
+                            {
+                              "_": "OTH",
+                              "schemeAgencyID": "6",
+                              "schemeID": "UN/ECE 5153",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                  "TaxableAmount": [
+                    {
+                      "_": 120,
+                      "currencyID": "MYR",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+        {
+          "ID": [
+            {
+              "_": "3",
+            },
+          ],
+          "InvoicedQuantity": [
+            {
+              "_": 1,
+              "unitCode": "C62",
+            },
+          ],
+          "Item": [
+            {
+              "CommodityClassification": [
+                {
+                  "ItemClassificationCode": [
+                    {
+                      "_": "022",
+                      "listID": "CLASS",
+                    },
+                  ],
+                },
+              ],
+              "Description": [
+                {
+                  "_": "Delivery",
+                },
+              ],
+            },
+          ],
+          "LineExtensionAmount": [
+            {
+              "_": 50,
+              "currencyID": "MYR",
+            },
+          ],
+          "Price": [
+            {
+              "PriceAmount": [
+                {
+                  "_": 50,
+                  "currencyID": "MYR",
+                },
+              ],
+            },
+          ],
+          "TaxTotal": [
+            {
+              "TaxAmount": [
+                {
+                  "_": 0,
+                  "currencyID": "MYR",
+                },
+              ],
+              "TaxSubtotal": [
+                {
+                  "TaxAmount": [
+                    {
+                      "_": 0,
+                      "currencyID": "MYR",
+                    },
+                  ],
+                  "TaxCategory": [
+                    {
+                      "ID": [
+                        {
+                          "_": "06",
+                        },
+                      ],
+                      "TaxScheme": [
+                        {
+                          "ID": [
+                            {
+                              "_": "OTH",
+                              "schemeAgencyID": "6",
+                              "schemeID": "UN/ECE 5153",
+                            },
+                          ],
+                        },
+                      ],
+                    },
+                  ],
+                  "TaxableAmount": [
+                    {
+                      "_": 50,
+                      "currencyID": "MYR",
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ],
+      "InvoiceTypeCode": [
+        {
+          "_": "01",
+          "listVersionID": "1.0",
+        },
+      ],
+      "IssueDate": [
+        {
+          "_": "2026-12-05",
+        },
+      ],
+      "IssueTime": [
+        {
+          "_": "03:00:00.000Z",
+        },
+      ],
+      "LegalMonetaryTotal": [
+        {
+          "LineExtensionAmount": [
+            {
+              "_": 890,
+              "currencyID": "MYR",
+            },
+          ],
+          "PayableAmount": [
+            {
+              "_": 890,
+              "currencyID": "MYR",
+            },
+          ],
+          "TaxExclusiveAmount": [
+            {
+              "_": 890,
+              "currencyID": "MYR",
+            },
+          ],
+          "TaxInclusiveAmount": [
+            {
+              "_": 890,
+              "currencyID": "MYR",
+            },
+          ],
+        },
+      ],
+      "TaxTotal": [
+        {
+          "TaxAmount": [
+            {
+              "_": 0,
+              "currencyID": "MYR",
+            },
+          ],
+          "TaxSubtotal": [
+            {
+              "TaxAmount": [
+                {
+                  "_": 0,
+                  "currencyID": "MYR",
+                },
+              ],
+              "TaxCategory": [
+                {
+                  "ID": [
+                    {
+                      "_": "06",
+                    },
+                  ],
+                  "TaxScheme": [
+                    {
+                      "ID": [
+                        {
+                          "_": "OTH",
+                          "schemeAgencyID": "6",
+                          "schemeID": "UN/ECE 5153",
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+              "TaxableAmount": [
+                {
+                  "_": 890,
+                  "currencyID": "MYR",
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+  "_A": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
+  "_B": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+  "_D": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
+}
+`;

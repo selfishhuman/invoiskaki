@@ -26,7 +26,7 @@ export const copy = {
     error: "Could not load or save. Please try again.",
     stale:
       "Another edit was saved. Reopen the draft to see the latest version.",
-    note: "Save edits to recheck this draft. Submission is unavailable.",
+    note: "Save edits before submitting to the local simulator.",
     lines: "Order details",
     unknown: "Unnamed buyer",
     choose: "Select an order",
@@ -60,7 +60,7 @@ export const copy = {
     loading: "Memuatkan…",
     error: "Gagal memuatkan atau menyimpan. Sila cuba lagi.",
     stale: "Draf telah berubah. Buka semula untuk melihat versi terkini.",
-    note: "Simpan perubahan untuk menyemak semula draf. Penghantaran belum tersedia.",
+    note: "Simpan perubahan sebelum menghantar ke simulator tempatan.",
     lines: "Butiran pesanan",
     unknown: "Pembeli tanpa nama",
     choose: "Pilih pesanan",

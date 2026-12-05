@@ -3,12 +3,24 @@ import { useEffect, useState } from "react"
 import { DraftRecord, SellerProfile, Validation } from "@/lib/schemas"
 
 import { explainIssue, fixLabel } from "@/lib/explain"
+import { RequestPanel } from "./request-panel"
+import { ReviewTools } from "./review-tools"
 export function DraftCheck({
   record,
   lang,
+  onFresh,
+  submit,
+  canSubmit,
+  onReviewBusy,
+  onReviewed,
 }: {
   record: DraftRecord
   lang: "ms" | "en"
+  onFresh: (r: DraftRecord) => void
+  submit: () => void
+  canSubmit: boolean
+  onReviewBusy: (v: boolean) => void
+  onReviewed: (r: DraftRecord) => void
 }) {
   const [result, set] = useState<Validation>(),
     [failed, fail] = useState(false)
@@ -95,6 +107,40 @@ export function DraftCheck({
       <button type="button" onClick={() => again((n) => n + 1)}>
         {bm ? "Semak semula" : "Recheck draft"}
       </button>
+      {result?.ready && (
+        <button
+          type="button"
+          className="primary"
+          onClick={submit}
+          disabled={!canSubmit}
+        >
+          {record.retryOf !== undefined
+            ? bm
+              ? "Cuba semula penghantaran demo"
+              : "Retry demo submission"
+            : bm
+              ? "Hantar demo"
+              : "Submit demo"}
+        </button>
+      )}
+      {result && (
+        <ReviewTools
+          record={record}
+          result={result}
+          lang={lang}
+          enabled={canSubmit}
+          onBusy={onReviewBusy}
+          onSaved={onReviewed}
+        />
+      )}
+      {!!result?.requestFields.length && record.status === "draft" && (
+        <RequestPanel
+          record={record}
+          fields={result.requestFields}
+          lang={lang}
+          onFresh={onFresh}
+        />
+      )}
     </section>
   )
 }

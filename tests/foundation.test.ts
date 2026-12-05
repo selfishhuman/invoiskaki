@@ -179,13 +179,19 @@ describe("A1 · local contract", () => {
     expect(OrderDraft.parse(partial)).toEqual(partial)
     expect(CompleteOrder.safeParse(partial).success).toBe(false)
   })
-  it("fails closed even for a complete fixture and leaves its record untouched", async () => {
+  it("fails closed when non-mock submission is configured and leaves its record untouched", async () => {
     const original = await first()
-    for (const call of [submit, mock]) {
-      const response = call()
+    vi.stubEnv("SUBMISSION_MODE", "external")
+    for (const response of [
+      await submit(
+        request({ revision: original.revision }),
+        context(original.id),
+      ),
+      await mock(request({ documents: [] })),
+    ]) {
       expect(response.status).toBe(503)
       expect(await response.json()).toMatchObject({
-        error: { code: "NOT_IMPLEMENTED" },
+        error: { code: "MOCK_ONLY" },
       })
     }
     expect(withStore((s) => s.get(original.id))).toEqual(original)

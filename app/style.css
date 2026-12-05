@@ -266,6 +266,15 @@ form input {
   align-items: center;
   gap: 10px;
 }
+.brand,
+.request-history-link {
+  min-height: 44px;
+  min-width: 44px;
+}
+.request-history-link {
+  display: inline-flex;
+  align-items: center;
+}
 .brand {
   font-weight: 750;
   font-size: 21px;
@@ -469,3 +478,35 @@ aside.card a,
     box-shadow: none;
   }
 }
+.buyer-request { border-top: 1px solid #c4d7d0; margin-top: 1rem; padding-top: .75rem; }
+.buyer-request small { display: block; margin: .5rem 0; }
+.buyer-preview { overflow-wrap: anywhere; }
+.pdf-dialog[open] { position:fixed; inset:0; box-sizing:border-box; margin:0; width:100%; height:100dvh; max-width:none; max-height:none; border:0; background:#e5ece8; color:#103a39; padding:0; display:flex; flex-direction:column; }
+.pdf-tools,.pdf-actions { display:flex; align-items:center; gap:.6rem; padding:.5rem max(.65rem,calc((100vw - 800px)/2)); background:#f7faf7; }
+.pdf-tools { justify-content:space-between; border-bottom:1px solid #cadad5; }
+.pdf-tools strong { text-align:center; }
+.pdf-actions { justify-content:center; }
+.pdf-dialog button,.pdf-actions a { min-height:44px; min-width:44px; display:inline-flex;align-items:center;justify-content:center; border:1px solid #628079; border-radius:8px; padding:.5rem .85rem; color:#103a39; background:white; font:inherit; text-decoration:none; }
+.pdf-actions a { color:white; background:#00695c; }
+.pdf-dialog p { margin:.5rem auto; padding:0 1rem; }
+.pdf-scroll { flex:1; overflow:auto; padding:8px; }
+.pdf-sheet { display:block; width:min(100%,800px); height:auto; margin:0 auto 12px; box-shadow:0 1px 5px #78948a; }
+.seller-corrections { margin:1rem 0; }
+.seller-corrections button { margin:.25rem .4rem .25rem 0; min-height:44px; }
+.amount-review { margin:.75rem 0; background:#f0f7f3; padding:1rem; border:1px solid #c4d7d0; border-radius:12px; }
+.amount-review dl { margin:.5rem 0; }
+.amount-review dl div { display:flex; justify-content:space-between; align-items:baseline; gap:.75rem; padding:.25rem 0; }
+.amount-review dd { margin:0; font-weight:700; font-variant-numeric:tabular-nums; }
+.receipt-source summary { min-height:44px; padding:.6rem 0; cursor:pointer; }
+.receipt-source img { display:block; width:100%; max-width:460px; height:auto; }
+.correction-dialog { color:#103a39; width:min(94vw,32rem); max-height:86dvh; overflow:auto; border:1px solid #628079; border-radius:16px; padding:1.25rem; }
+.correction-dialog::backdrop { background:rgb(16 58 57 / 45%); }
+.correction-dialog label,.correction-dialog input,.correction-dialog select { display:block; width:100%; }
+.correction-dialog input,.correction-dialog select { min-height:44px; padding:.5rem; margin: .25rem 0 .75rem; font:inherit; border:1px solid #628079; border-radius:8px; }
+.correction-dialog li { overflow-wrap:anywhere; }
+.correction-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.5rem; }
+
+.buyer-ids { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin-block: 12px; }
+.buyer-ids dt { font-weight: 650; }
+.buyer-ids dd { overflow-wrap: anywhere; }
+.order-lines > summary { cursor: pointer; min-height: 44px; align-content: center; }

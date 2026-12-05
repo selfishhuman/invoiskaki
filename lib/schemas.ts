@@ -108,12 +108,18 @@ export const Status = z.enum([
 const value = z.union([z.string(), z.number(), z.boolean(), z.null()])
 const confirmed = z.record(Field, z.union([value, editableAddress]))
 export const SubmissionSnapshot = z.strictObject({
+  documentHash: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
   draft: CompleteOrder,
   seller: SellerProfile,
   invoiceNo: required,
   submittedAt: timestamp,
   uuid: required.optional(),
   validatedAt: timestamp.optional(),
+  submissionUID: required.optional(),
+  mockReason: required.optional(),
 })
 export const DraftRecord = z.strictObject({
   id: z.uuid(),
@@ -127,6 +133,13 @@ export const DraftRecord = z.strictObject({
   createdAt: timestamp,
   updatedAt: timestamp,
   snapshot: SubmissionSnapshot.optional(),
+  retryOf: revision.optional(),
+  retrySupplier: SellerProfile.pick({ tin: true, brn: true, msic: true })
+    .partial()
+    .optional(),
+  capture: z
+    .strictObject({ total: sen.optional(), receipt04: z.boolean() })
+    .optional(),
 })
 export const CreateDraft = z.strictObject({
   draft: OrderDraft,
@@ -166,6 +179,21 @@ export const Issue = z.strictObject({
     })
     .optional(),
 })
+export const ReviewAction = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("fix"),
+    revision,
+    field: Field,
+    code: IssueCode,
+  }),
+  z.strictObject({ action: z.literal("edit"), revision, field: Field, value }),
+  z.strictObject({
+    action: z.literal("confirm"),
+    revision,
+    field: Field,
+    value: z.union([value, editableAddress]),
+  }),
+])
 export const Summary = DraftRecord.pick({
   id: true,
   invoiceNo: true,
@@ -213,10 +241,27 @@ export const ExtractInput = z.union([
 ])
 export const ExtractResult = CreateDraft
 export const SubmitInput = z.strictObject({ revision })
+export const RetrySupplierInput = z.strictObject({
+  revision,
+  field: z.enum(["tin", "brn", "msic"]),
+  value: required,
+})
+export const Attempts = z.array(
+  z.strictObject({
+    revision,
+    submittedAt: timestamp,
+    validatedAt: timestamp.optional(),
+    submissionUID: required.optional(),
+    uuid: required.optional(),
+    reason: required.optional(),
+  }),
+)
 export const SubmissionStatus = z.strictObject({
   status: Status,
   submissionUID: required.optional(),
   uuid: required.optional(),
+  validatedAt: timestamp.optional(),
+  reason: required.optional(),
 })
 export const RequestInput = z.strictObject({ revision, lang: Language })
 export const RequestResult = z.strictObject({
@@ -236,6 +281,20 @@ export const BuyerReply = z.strictObject({
   consent: z.literal(true),
   values: z.partialRecord(RequestField, required),
 })
+export const BuyerReceipt = z.strictObject({ received: z.literal(true) })
+export const RevokeInput = z.strictObject({ revision, requestId: z.uuid() })
+export const RevokeResult = z.strictObject({ revoked: z.literal(true) })
+export const RequestHistory = z.array(
+  z.strictObject({
+    requestId: z.uuid(),
+    draftId: z.uuid(),
+    invoiceNo: required,
+    fields: z.array(RequestField),
+    createdAt: timestamp,
+    expiresAt: timestamp,
+    state: z.enum(["pending", "completed", "expired", "revoked"]),
+  }),
+)
 export const ApiError = z.strictObject({
   error: z.strictObject({ code: required, message: required }),
 })
