@@ -39,7 +39,7 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | D | GET/POST buyer-form/[token] | Minimal public context and requested paths. Accept only requested values plus consent |
 | D | DELETE drafts/[id]/buyer-request | Seller revokes one pending request with its non-secret requestId and draft revision. History distinguishes completed, pending, revoked and expired. |
 | D | POST drafts/[id]/submit, GET drafts/[id]/status | Submit {revision}, return saved status and mock IDs. Poll for terminal result |
-| D | GET drafts/[id]/pdf | PDF from current draft or immutable submitted snapshot |
+| D | GET drafts/[id]/pdf | A4 PDF from current draft or frozen snapshot. Optional lang=en or ms and view=inline (default), download or preview. Preview returns paged drawing data, filename and the same PDF bytes in base64. |
 
 A owns enrich, money, rules, codes and store. Pass derivedFields through create when present. B owns seller pages including /review/[id], preview modal, navigation and shared display language. C exports deterministic explanation, fix-label and buyer-message helpers. D owns /f/[token], buyer translations, request services, UBL, mock and PDF. D calls C's helper through A1's interface. Keep the public form separate from seller APIs. Use a trusted local demo only. Require seller authentication and transport protection before hosting externally.
 

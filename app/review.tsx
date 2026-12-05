@@ -7,6 +7,7 @@ import { api, useResource } from "./client"
 import { LoadState, useShell } from "./shell"
 import { DraftCheck } from "./draft-check"
 import { copy } from "./copy"
+import { PdfPreview } from "./pdf-preview"
 const amount = (v?: number) => (v === undefined ? "—" : formatRM(v))
 export function Review({ id }: { id: string }) {
   const r = useResource("drafts/" + encodeURIComponent(id), DraftRecord)
@@ -138,6 +139,12 @@ function Editor({ initial }: { initial: DraftRecord }) {
     <>
       <div className="eyebrow">{bm ? "02 / SEMAK" : "02 / CHECK"}</div>
       <h1>{record.invoiceNo}</h1>
+      <PdfPreview
+        id={record.id}
+        bm={bm}
+        valid={record.status === "valid"}
+        disabled={busy || name !== (d.buyer.name ?? "")}
+      />
       <p>
         {title} ·{" "}
         {new Intl.DateTimeFormat(bm ? "ms-MY" : "en-MY", {

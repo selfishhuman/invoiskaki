@@ -5,6 +5,7 @@ const config: NextConfig = {
   devIndicators: false,
   logging: { incomingRequests: { ignore: [/\/f\//, /\/api\/buyer-form\//] } },
   outputFileTracingIncludes: {
+    "/api/drafts/*/pdf": ["./public/brand/icon-192.png"],
     "/api/fixtures": ["./fixtures/*.json"],
     "/api/extract": [
       "./fixtures/*.json",

@@ -472,3 +472,13 @@ aside.card a,
 .buyer-request { border-top: 1px solid #c4d7d0; margin-top: 1rem; padding-top: .75rem; }
 .buyer-request small { display: block; margin: .5rem 0; }
 .buyer-preview { overflow-wrap: anywhere; }
+.pdf-dialog[open] { position:fixed; inset:0; box-sizing:border-box; margin:0; width:100%; height:100dvh; max-width:none; max-height:none; border:0; background:#e5ece8; color:#103a39; padding:0; display:flex; flex-direction:column; }
+.pdf-tools,.pdf-actions { display:flex; align-items:center; gap:.6rem; padding:.5rem max(.65rem,calc((100vw - 800px)/2)); background:#f7faf7; }
+.pdf-tools { justify-content:space-between; border-bottom:1px solid #cadad5; }
+.pdf-tools strong { text-align:center; }
+.pdf-actions { justify-content:center; }
+.pdf-dialog button,.pdf-actions a { min-height:44px; min-width:44px; display:inline-flex;align-items:center;justify-content:center; border:1px solid #628079; border-radius:8px; padding:.5rem .85rem; color:#103a39; background:white; font:inherit; text-decoration:none; }
+.pdf-actions a { color:white; background:#00695c; }
+.pdf-dialog p { margin:.5rem auto; padding:0 1rem; }
+.pdf-scroll { flex:1; overflow:auto; padding:8px; }
+.pdf-sheet { display:block; width:min(100%,800px); height:auto; margin:0 auto 12px; box-shadow:0 1px 5px #78948a; }
