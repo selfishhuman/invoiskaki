@@ -114,7 +114,13 @@ export function DraftCheck({
           onClick={submit}
           disabled={!canSubmit}
         >
-          {bm ? "Hantar demo" : "Submit demo"}
+          {record.retryOf !== undefined
+            ? bm
+              ? "Cuba semula penghantaran demo"
+              : "Retry demo submission"
+            : bm
+              ? "Hantar demo"
+              : "Submit demo"}
         </button>
       )}
       {result && (
