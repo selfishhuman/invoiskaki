@@ -1,11 +1,9 @@
 "use client"
 import { useEffect, useState } from "react"
-import { buyerMessage } from "@/lib/explain"
 import {
   DraftRecord,
   RequestResult,
   RequestHistory,
-  RevokeResult,
   type Validation,
 } from "@/lib/schemas"
 import { api, useResource } from "./client"
@@ -25,7 +23,6 @@ export function RequestPanel({
   const [preview, setPreview] = useState<{
     formUrl: string
     expiresAt: string
-    messages: Record<"en" | "ms", string | null>
   }>(),
     [busy, setBusy] = useState(false),
     [note, setNote] = useState<"error" | "copied" | "manual">()
@@ -80,16 +77,9 @@ export function RequestPanel({
         "POST",
         { revision: record.revision, lang },
       )
-      // Freeze both texts against the revision used to issue this link.
-      const other = buyerMessage(
-        record, result.fields, result.formUrl, ms ? "en" : "ms",
-      )
       setPreview({
         formUrl: result.formUrl,
         expiresAt: result.expiresAt,
-        messages: ms
-          ? { ms: result.message, en: other }
-          : { en: result.message, ms: other },
       })
       history.retry()
     } catch {
@@ -107,26 +97,6 @@ export function RequestPanel({
       setNote("manual")
     }
   }
-  async function revoke() {
-    if (!pending) return
-    setBusy(true)
-    setNote(undefined)
-    try {
-      await api(
-        "drafts/" + record.id + "/buyer-request",
-        RevokeResult,
-        "DELETE",
-        { revision: record.revision, requestId: pending.requestId },
-      )
-      setPreview(undefined)
-      history.retry()
-    } catch {
-      setNote("error")
-    } finally {
-      setBusy(false)
-    }
-  }
-  const message = preview?.messages[lang]
   return (
     <section className="buyer-request">
       <h3>
@@ -137,7 +107,7 @@ export function RequestPanel({
         {fields.map((f) => (f === "buyer.tin" ? "TIN" : "BRN")).join(" + ")}
       </p>
       <button
-        className="primary"
+        className={preview ? "replace-buyer-link" : "primary"}
         type="button"
         disabled={busy}
         onClick={generate}
@@ -157,11 +127,6 @@ export function RequestPanel({
             : "Replacing the link closes the previous one."}
         </small>
       )}
-      {pending && (
-        <button type="button" onClick={revoke} disabled={busy}>
-          {ms ? "Batalkan pautan" : "Revoke link"}
-        </button>
-      )}
       {preview && (
         <>
           <label className="capture-input">
@@ -172,7 +137,6 @@ export function RequestPanel({
               onFocus={(e) => e.target.select()}
             />
           </label>
-          <p className="buyer-preview">{message ?? (ms ? "Salin pautan untuk berkongsi." : "Copy the link to share.")}</p>
           <p>
             {ms ? "Tamat" : "Expires"} ·{" "}
             {new Date(preview.expiresAt).toLocaleTimeString(
@@ -181,25 +145,27 @@ export function RequestPanel({
             )}{" "}
             MYT
           </p>
-          <button type="button" onClick={copy}>
-            {ms ? "Salin pautan" : "Copy link"}
-          </button>
-          {message && typeof navigator !== "undefined" &&
-            typeof navigator.share === "function" && (
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.share({ text: message })
-                  } catch (e) {
-                    if (!(e instanceof Error && e.name === "AbortError"))
-                      setNote("manual")
-                  }
-                }}
-              >
-                {ms ? "Kongsi mesej" : "Share message"}
-              </button>
-            )}
+          <div className="buyer-link-actions">
+            <button type="button" onClick={copy}>
+              {ms ? "Salin pautan" : "Copy link"}
+            </button>
+            {typeof navigator !== "undefined" &&
+              typeof navigator.share === "function" && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.share({ url: preview.formUrl })
+                    } catch (e) {
+                      if (!(e instanceof Error && e.name === "AbortError"))
+                        setNote("manual")
+                    }
+                  }}
+                >
+                  {ms ? "Kongsi pautan" : "Share link"}
+                </button>
+              )}
+          </div>
           <small>
             {ms
               ? "Tiada mesej dihantar secara automatik."

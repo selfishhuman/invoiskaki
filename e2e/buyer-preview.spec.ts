@@ -11,12 +11,12 @@ async function checkTarget(link: Locator) {
 }
 
 for (const initial of ["EN", "BM"] as const) {
-  test(`request issued in ${initial} keeps its link, expiry and localized share text`, async ({ page }) => {
+  test(`request issued in ${initial} shares only the original link across language changes`, async ({ page }) => {
     await page.addInitScript(() => {
       Object.defineProperty(navigator, "share", {
         value: async (data: ShareData) => {
           document.body.dataset.shareMatches = String(
-            data.text === document.querySelector(".buyer-preview")?.textContent,
+            !data.text && data.url === document.querySelector<HTMLInputElement>(".buyer-request input")?.value,
           )
         },
       })
@@ -41,17 +41,17 @@ for (const initial of ["EN", "BM"] as const) {
     for (const language of [initial, initial === "EN" ? "BM" : "EN", initial]) {
       const bm = language === "BM"
       await page.getByRole("button", { name: language, exact: true }).click()
-      const copy = await panel.locator(".buyer-preview").innerText()
-      expect(copy.startsWith(bm ? "Untuk INV-" : "For INV-")).toBe(true)
-      expect(copy.includes("BRN")).toBe(initial === "BM")
-      expect(copy.includes("TIN")).toBe(true)
-      expect(copy.endsWith(original) && await field.inputValue() === original).toBe(true)
+      expect(await field.inputValue() === original).toBe(true)
+      const actions = panel.locator(".buyer-link-actions")
+      await checkTarget(actions.getByRole("button", { name: bm ? "Salin pautan" : "Copy link" }))
+      await checkTarget(actions.getByRole("button", { name: bm ? "Kongsi pautan" : "Share link" }))
+      await expect(panel.getByRole("button", { name: bm ? "Batalkan pautan" : "Revoke link" })).toHaveCount(0)
       const clock = new Date(expiresAt).toLocaleTimeString(bm ? "ms-MY" : "en-MY", {
         timeZone: "Asia/Kuala_Lumpur", timeStyle: "short",
       })
       await expect(panel.getByText(bm ? /^Tamat ·/ : /^Expires ·/)).toContainText(clock)
       await page.evaluate(() => { delete document.body.dataset.shareMatches })
-      await panel.getByRole("button", { name: bm ? "Kongsi mesej" : "Share message" }).click()
+      await panel.getByRole("button", { name: bm ? "Kongsi pautan" : "Share link" }).click()
       await expect(page.locator("body")).toHaveAttribute("data-share-matches", "true")
     }
     expect(issued).toBe(1)

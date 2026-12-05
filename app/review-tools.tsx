@@ -334,14 +334,16 @@ export function ReviewTools({
             </button>
           )
         })}
-      <button
-        type="button"
-        disabled={!enabled}
-        onClick={() => start({ kind: "edit", field: "buyer.type" })}
-      >
-        {t("Edit invoice details", "Edit butiran invois")}
-      </button>
-      <LineItemEditor {...{record,lang,enabled,onBusy,onSaved}} />
+      <div className="invoice-edit-actions">
+        <button
+          type="button"
+          disabled={!enabled}
+          onClick={() => start({ kind: "edit", field: "buyer.type" })}
+        >
+          {t("Edit invoice details", "Edit butiran invois")}
+        </button>
+        <LineItemEditor {...{record,lang,enabled,onBusy,onSaved}} />
+      </div>
       {mode && (
         <dialog
           ref={dialog}

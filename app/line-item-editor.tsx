@@ -104,6 +104,7 @@ export function LineItemEditor({
       </button>
       <button
         type="button"
+        className="remove-item"
         disabled={!enabled || !record.draft.lines.length}
         onClick={() => open("removeLine")}
       >
