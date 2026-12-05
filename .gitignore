@@ -5,7 +5,7 @@ node_modules/
 out/
 .data/
 .env*
-!.env.example
+
 coverage/
 *.log
 *.tsbuildinfo

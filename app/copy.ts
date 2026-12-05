@@ -3,6 +3,13 @@ export const copy = {
     demo: "Demo · No filing",
     heading: "Start an invoice",
     hint: "Choose a sample, paste its order text or upload the original receipt. Your draft stays on the local demo server.",
+    voice: "Voice note",
+    audioFile: "Choose a voice note (up to 4 MiB)",
+    aiError: "Live AI is unavailable. Try again or choose a sample order.",
+    limit:
+      "OpenAI reached a billing or rate limit. Choose a sample or try later.",
+    noOrder:
+      "No readable MYR order was found. Check your input or choose a sample.",
     paste: "Paste text",
     upload: "Receipt image",
     cache: "Offline demo",
@@ -10,8 +17,9 @@ export const copy = {
     file: "Choose a PNG or JPEG",
     calculated: "Calculated from items",
     miss: "No match in the offline demo. Choose a sample or use its original text or image.",
-    large: "Use up to 64 KiB of text or a 4 MiB image.",
-    unsupported: "Choose a PNG or JPEG image.",
+    large: "Use up to 64 KiB of text or a 4 MiB image or audio file.",
+    unsupported:
+      "Choose a PNG/JPEG image or an OGG, M4A, MP3, WAV or WebM voice note.",
     sample: "Sample orders",
     saved: "Saved drafts",
     empty: "Your drafts will appear here.",
@@ -38,6 +46,13 @@ export const copy = {
     demo: "Demo · Tiada penghantaran rasmi",
     heading: "Mulakan invois",
     hint: "Pilih contoh, tampal teks pesanan atau muat naik resit asal. Draf anda kekal pada pelayan tempatan.",
+    voice: "Nota suara",
+    audioFile: "Pilih nota suara (sehingga 4 MiB)",
+    aiError: "AI langsung tidak tersedia. Cuba lagi atau pilih contoh pesanan.",
+    limit:
+      "Had bil atau kadar OpenAI dicapai. Pilih contoh atau cuba kemudian.",
+    noOrder:
+      "Tiada pesanan MYR yang boleh dibaca. Semak input atau pilih contoh.",
     paste: "Tampal teks",
     upload: "Gambar resit",
     cache: "Demo luar talian",
@@ -45,8 +60,10 @@ export const copy = {
     file: "Pilih PNG atau JPEG",
     calculated: "Dikira daripada item",
     miss: "Tiada padanan dalam demo luar talian. Pilih contoh atau gunakan teks atau gambar asalnya.",
-    large: "Gunakan teks sehingga 64 KiB atau gambar sehingga 4 MiB.",
-    unsupported: "Pilih gambar PNG atau JPEG.",
+    large:
+      "Gunakan teks sehingga 64 KiB atau gambar atau audio sehingga 4 MiB.",
+    unsupported:
+      "Pilih gambar PNG/JPEG atau nota suara OGG, M4A, MP3, WAV atau WebM.",
     sample: "Contoh pesanan",
     saved: "Draf disimpan",
     empty: "Draf anda akan dipaparkan di sini.",

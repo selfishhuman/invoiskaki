@@ -81,4 +81,6 @@ Use fresh drafts on a single demo server. Run in both languages. The first three
 
 Check exactly RM10,000 versus one sen over, wrong totals, expired links, duplicate submission, unavailable network and long PDF lines. Use a phone on a trusted hotspot with a laptop fallback. Rehearse the copy link path if native sharing needs a secure browser context.
 
-**After the demo** consider consolidated batches and deadlines, Chinese, cancellations, credit/debit notes, duplication, voice, bookkeeper views and reviewed signed integration. No live endpoint switch ships in the demo.
+The optional [live capture mode](docs/live-capture.md) adds pasted WhatsApp messages, receipt photos and uploaded voice notes. The seller sees an OpenAI disclosure before capture. The fixture journeys and deterministic rules remain available offline.
+
+**After the demo** consider consolidated batches and deadlines, Chinese, cancellations, credit/debit notes, duplication, microphone recording, bookkeeper views and reviewed signed integration. No live endpoint switch ships in the demo.

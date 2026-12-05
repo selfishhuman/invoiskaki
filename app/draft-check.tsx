@@ -3,6 +3,7 @@ import { useEffect, useState } from "react"
 import { DraftRecord, SellerProfile, Validation } from "@/lib/schemas"
 
 import { explainIssue, fixLabel } from "@/lib/explain"
+import { ExplanationButton } from "./explanation-button"
 import { RequestPanel } from "./request-panel"
 import { ReviewTools } from "./review-tools"
 export function DraftCheck({
@@ -84,6 +85,13 @@ export function DraftCheck({
                   ? "Semakan diperlukan."
                   : "Review required."}
       </p>
+      {result && (
+        <ExplanationButton
+          key={lang + record.revision + JSON.stringify(result.issues)}
+          issues={result.issues}
+          lang={lang}
+        />
+      )}
       {result?.issues.map((i, index) => (
         <div className="row" key={i.code + "-" + i.field + "-" + index}>
           <div>

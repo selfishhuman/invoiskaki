@@ -61,3 +61,7 @@ Draft submission returns HTTP 202 and submitted on local acceptance. Poll the st
 ## C2 language handoff
 
 Import `explainIssue(issue, lang)` and `fixLabel(issue, lang)` from `@/lib/explain` for the review screen. The explanation endpoint uses the same templates. Rendering an explanation or fix label never changes the draft. For D1, call `buyerMessage(record, validation.requestFields, formUrl, lang)` with a fresh server assessment and the form URL just issued. A null result means no message should be offered. A string is a preview for the seller to share manually. The helper stores and sends nothing.
+
+## Opt-in live capture
+
+The [live capture guide](live-capture.md) documents server configuration, privacy and media limits. GET /api/capture-mode returns only a live boolean. POST /api/extract accepts the existing JSON or image form plus a single audio file under the audio field. Both seller routes /api/extract and /api/explain require the x-invoiskaki-live header set to 1 for provider use, on a server explicitly set to live mode. An exact offline sample takes precedence. The explanation response adds mode (live or template) only for opted-in requests. No source media or transcript is persisted by extraction.
