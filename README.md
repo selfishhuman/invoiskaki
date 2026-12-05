@@ -8,7 +8,7 @@ A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask 
 
 ## Start here
 
-**D2 is ready for QA.** Follow the [simulator walkthrough and remaining features](docs/simulator-qa.md) to submit the RM890 lunch or complete the [buyer consent flow](docs/buyer-qa.md) on fixture 06 first. Both now go from Submitted to Mock valid in the local simulator. The shareable PDF is next. See the [team roadmap](docs/hackathon-roadmap.md) for submission checkpoints.
+**D2 is ready for QA.** Follow the [simulator walkthrough and remaining features](docs/simulator-qa.md) to submit the RM890 lunch or complete the [buyer consent flow](docs/buyer-qa.md) on fixture 06 first. Both now go from Submitted to Mock valid in the local simulator. The [D3 PDF walkthrough](docs/pdf-qa.md) covers draft preview, frozen exports and manual sharing. See the [team roadmap](docs/hackathon-roadmap.md) for submission checkpoints.
 
 **B1 is ready for local testing.** Use the [seller app and mobile QA guide](docs/seller.md) to test capture, ledger search and installation. With Node 24, run `npm ci` and `npm run dev`, then open [InvoisKaki](http://127.0.0.1:3000). Choose a sample, paste original sample text or upload the original receipt. See the [offline extraction QA guide](docs/extraction.md). Create, rename and reopen drafts in English or BM. No key is required. Saved drafts now show deterministic checks. Ready individual invoices can be submitted to the local simulator. See the [A2 QA guide](docs/validation.md). See the [setup and API handoff](docs/foundation.md).
 
