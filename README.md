@@ -8,9 +8,9 @@ A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask 
 
 ## Start here
 
-This is the shared **Codex build kit**. The application starts with A1. There is no running invoice service yet.
+**A1 is ready for local testing.** With Node 24, run `npm ci` and `npm run dev`, then open [InvoisKaki](http://127.0.0.1:3000). Create, rename and reopen sample drafts in English or BM. No key is required. Validation and submission remain disabled. See the [setup and API handoff](docs/foundation.md).
 
-1. **[Read the team briefing on GitHub](docs/team.md)** and pick one owner per row. For interactive copy buttons, clone the repo or download its ZIP, extract it and open [TEAM.html](TEAM.html) in a browser.
+1. **[Read the team briefing](docs/team.md)** for assignments. For interactive copy buttons, clone the repo or download its ZIP, extract it and open [TEAM.html](TEAM.html) in a browser.
 2. Use this folder as the Git and Codex project root. Run `node scripts/check.mjs` with Node 24. The kit needs no packages or keys.
 3. Each person opens their own clone in Codex. Use GitHub Issues for assignments, pull requests for review and WhatsApp for urgent coordination. Keep decisions on the issue.
 4. Find your [GitHub issue](https://github.com/selfishhuman/invoiskaki/issues) and use the matching [Codex prompt](PROMPTS.md). QA and pitch preparation can start immediately.
