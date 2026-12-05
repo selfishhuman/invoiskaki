@@ -28,8 +28,10 @@ test("home shortcuts open matching invoices and pending requests",async({page})=
   await page.goto("/")
   await page.getByRole("radio",{name:/Ahmad Catering/}).check()
   await page.getByRole("button",{name:"Create draft"}).click()
-  await page.getByRole("button",{name:"Ask buyer"}).click()
-  await expect(page.getByLabel("Buyer link")).toBeVisible()
+  const buyerLink = page.locator(".buyer-request")
+  await buyerLink.locator("summary").click()
+  await buyerLink.getByRole("button",{name:"Generate link",exact:true}).click()
+  await expect(buyerLink.getByRole("textbox",{name:"Buyer link",exact:true})).toBeVisible()
   const review=new URL(page.url()).pathname
   await page.goto("/")
   for(const [shortcut,filter] of [[/Needs action/,"Needs action"],[/View & Edit Drafts/,"Drafts"]] as const){
