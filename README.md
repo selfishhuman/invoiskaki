@@ -8,6 +8,8 @@ A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask 
 
 ## Start here
 
+[Live WhatsApp text, receipt photos and voice notes](docs/live-capture.md) are available in this development checkout. All six offline samples remain available.
+
 **Integrated rehearsal build.** Follow the [A3 runbook](docs/rehearsal.md) for the three pitch journeys in English or BM. This build includes the B2 receipt editor, buyer-language and mobile tap-target fixes, and [rejected-invoice correction and retry](docs/rejected-retry.md).
 
 For the handwritten receipt, follow the [fixture 04 seller correction walkthrough](docs/seller-corrections.md). Compare the written RM265.00 against the calculated RM255.00, then explicitly confirm or cancel the correction.

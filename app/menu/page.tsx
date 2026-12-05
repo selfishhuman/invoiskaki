@@ -1,11 +1,13 @@
 "use client"
 import { useShell, Profile } from "../shell"
 import { useResource } from "../client"
+import { useLive } from "../use-live"
 import Link from "next/link"
 import { RequestHistory } from "@/lib/schemas"
 export default function Menu() {
   const { bm, language } = useShell(),
     r = useResource("requests", RequestHistory)
+  const live = useLive()
   return (
     <>
       <div className="eyebrow">{bm ? "RUANG PENJUAL" : "SELLER WORKSPACE"}</div>
@@ -26,9 +28,13 @@ export default function Menu() {
           </label>
           <h2>{bm ? "Mod cache" : "Cache mode"}</h2>
           <p>
-            {bm
-              ? "Aktif. Pelayan memadankan input dengan enam contoh asal. Tiada panggilan AI langsung."
-              : "On. The server matches inputs against six original samples. Live AI calls are disabled."}
+            {live
+              ? bm
+                ? "AI langsung aktif. Enam contoh masih tersedia di luar talian."
+                : "Live AI is enabled. All six samples remain available offline."
+              : bm
+                ? "Aktif. Pelayan memadankan input dengan enam contoh asal. Tiada panggilan AI langsung."
+                : "On. The server matches inputs against six original samples. Live AI calls are disabled."}
           </p>
           <h2>{bm ? "Permintaan pembeli" : "Buyer requests"}</h2>
           <p role="status">
@@ -51,7 +57,12 @@ export default function Menu() {
           )}
           {r.data?.map((item, index) => (
             <div className="row" key={item.draftId + index}>
-              <Link className="request-history-link" href={"/review/" + item.draftId}>{item.invoiceNo}</Link>
+              <Link
+                className="request-history-link"
+                href={"/review/" + item.draftId}
+              >
+                {item.invoiceNo}
+              </Link>
               <span>
                 {bm
                   ? {

@@ -9,6 +9,7 @@ import { IMAGE_BYTES, TEXT_BYTES } from "@/lib/extract/limits"
 import { api, useResource } from "./client"
 import { Profile, LoadState, useShell } from "./shell"
 import { HomeCounts } from "./ledger"
+import { useLive } from "./use-live"
 import { copy } from "./copy"
 const catalog = z.array(Fixture),
   amount = (v?: number) => (v === undefined ? "—" : formatRM(v))
@@ -20,13 +21,16 @@ export function Workspace() {
     samples = choices.data ?? []
   const [selected, select] = useState(0),
     sample = samples[selected]
-  const [mode, setMode] = useState<"sample" | "paste" | "upload">("sample"),
+  const [mode, setMode] = useState<"sample" | "paste" | "upload" | "voice">(
+      "sample",
+    ),
     [text, setText] = useState(""),
     [image, setImage] = useState<File>(),
     [busy, load] = useState(false)
+  const live = useLive()
   const camera = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<
-    "error" | "miss" | "large" | "unsupported"
+    "error" | "miss" | "large" | "unsupported" | "aiError" | "noOrder" | "limit"
   >()
   async function capture(snap?: File) {
     load(true)
@@ -37,29 +41,42 @@ export function Workspace() {
       else if (!snap && mode === "paste") {
         if (new TextEncoder().encode(text).length > TEXT_BYTES)
           throw Error("INPUT_TOO_LARGE")
-        input = { text, source: "text" }
+        input = { text, source: "whatsapp" }
       } else {
         const f = snap ?? image
         if (!f) throw Error()
         if (f.size > IMAGE_BYTES) throw Error("INPUT_TOO_LARGE")
         const form = new FormData()
-        form.set("image", f)
+        form.set(!snap && mode === "voice" ? "audio" : "image", f)
         input = form
       }
-      const draft = await api("extract", ExtractResult, "POST", input)
+      const draft = await api(
+        "extract",
+        ExtractResult,
+        "POST",
+        input,
+        undefined,
+        live && (mode !== "sample" || !!snap),
+      )
       const record = await api("drafts", DraftRecord, "POST", draft)
       scroll.current = 0
       router.push("/review/" + record.id)
     } catch (e) {
       const code = e instanceof Error ? e.message : ""
       setMessage(
-        code === "CACHE_MISS"
-          ? "miss"
-          : code === "INPUT_TOO_LARGE"
-            ? "large"
-            : code === "UNSUPPORTED_MEDIA"
-              ? "unsupported"
-              : "error",
+        code === "AI_UNAVAILABLE"
+          ? "aiError"
+          : code === "AI_LIMIT"
+            ? "limit"
+            : code === "NO_ORDER"
+              ? "noOrder"
+              : code === "CACHE_MISS"
+                ? "miss"
+                : code === "INPUT_TOO_LARGE"
+                  ? "large"
+                  : code === "UNSUPPORTED_MEDIA"
+                    ? "unsupported"
+                    : "error",
       )
       load(false)
     }
@@ -70,7 +87,13 @@ export function Workspace() {
         {bm ? "01 / BACA PESANAN" : "01 / READ AN ORDER"}
       </div>
       <h1>{bm ? "Daripada mesej ke invois." : "From chat to invoice."}</h1>
-      <p>{t.hint}</p>
+      <p>
+        {live
+          ? bm
+            ? "Tampal mesej WhatsApp atau pilih resit atau nota suara. Input baharu dihantar ke OpenAI apabila anda mencipta draf. Gunakan bahan yang anda dibenarkan kongsi."
+            : "Paste a WhatsApp message or choose a receipt or voice note. Creating a draft sends new inputs to OpenAI. Only use material you may share."
+          : t.hint}
+      </p>
       <div className="columns">
         <section className="card capture">
           <h2>{bm ? "Baca pesanan" : "Capture an order"}</h2>
@@ -102,13 +125,20 @@ export function Workspace() {
             onChange={(e) => {
               const f = e.target.files?.[0]
               e.target.value = ""
-              if (f) void capture(f)
+              if (f && live) {
+                setMode("upload")
+                setImage(f)
+              } else if (f) void capture(f)
             }}
           />
           <small>
-            {bm
-              ? "Demo luar talian · Gunakan contoh asal untuk padanan."
-              : "Offline demo · Use original sample inputs for a match."}
+            {live
+              ? bm
+                ? "AI langsung · Contoh diproses di luar talian."
+                : "Live AI · Samples always work offline."
+              : bm
+                ? "Demo luar talian · Gunakan contoh asal untuk padanan."
+                : "Offline demo · Use original sample inputs for a match."}
           </small>
           {message && (
             <p role="alert" className="notice">
@@ -116,21 +146,23 @@ export function Workspace() {
             </p>
           )}
           <div className="capture-tabs" role="group" aria-label={t.choose}>
-            {(["sample", "paste", "upload"] as const).map((m) => (
-              <button
-                type="button"
-                key={m}
-                disabled={busy}
-                aria-pressed={mode === m}
-                onClick={() => {
-                  setMode(m)
-                  setMessage(undefined)
-                  if (m !== "upload") setImage(undefined)
-                }}
-              >
-                {t[m]}
-              </button>
-            ))}
+            {(["sample", "paste", "upload", "voice"] as const)
+              .filter((m) => m !== "voice" || live)
+              .map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  disabled={busy}
+                  aria-pressed={mode === m}
+                  onClick={() => {
+                    setMode(m)
+                    setMessage(undefined)
+                    if (m !== mode) setImage(undefined)
+                  }}
+                >
+                  {t[m]}
+                </button>
+              ))}
           </div>
           {mode === "sample" ? (
             <fieldset disabled={busy}>
@@ -170,10 +202,16 @@ export function Workspace() {
             </label>
           ) : (
             <label className="capture-input">
-              {t.file}
+              {mode === "voice" ? t.audioFile : t.file}
+              {image && <small>{image.name}</small>}
               <input
+                key={mode}
                 type="file"
-                accept="image/png,image/jpeg"
+                accept={
+                  mode === "voice"
+                    ? ".ogg,.opus,.m4a,.mp4,.webm,.wav,.mp3"
+                    : "image/png,image/jpeg"
+                }
                 disabled={busy}
                 onChange={(e) => setImage(e.target.files?.[0])}
               />
@@ -202,9 +240,7 @@ export function Workspace() {
             <Profile />
           </section>
           <p className="steps">
-            {bm
-              ? "Baca → Semak → Hantar (belum tersedia)"
-              : "Read → Check → Send (unavailable)"}
+            {bm ? "Baca → Semak → Hantar demo" : "Read → Check → Submit demo"}
           </p>
         </aside>
       </div>

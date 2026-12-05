@@ -22,7 +22,7 @@ Only selfishhuman writes application code, implements fixes and merges changes. 
 1. Accept the GitHub invitation while signed in to your own account. Open the live tickets and find your task ID. If assignment is pending, use the owner listed above.
 2. To read the briefing and post results, use GitHub directly. For the interactive version, clone the repo or download and extract its ZIP, then open [TEAM.html](../TEAM.html) locally. Expand a ticket to copy its Codex prompt.
 3. To work on files, run `git clone https://github.com/selfishhuman/invoiskaki.git` and open the cloned folder in Codex. Use a new chat per ticket. Include the issue number and latest decisions.
-4. With Node 24, run `node scripts/check.mjs` for the build kit. Once A1 lands, run `npm ci`, copy .env.example to .env.local once and run `npm run dev`. Cache mode needs no key. Never share credentials.
+4. With Node 24, run `node scripts/check.mjs` for the build kit. Once A1 lands, run `npm ci`, optionally copy demo-settings.example to an ignored .env.local, then run `npm run dev`. Cache mode needs no key. Never share credentials.
 
 ## How work moves
 
