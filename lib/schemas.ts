@@ -181,6 +181,25 @@ export const Issue = z.strictObject({
 })
 export const ReviewAction = z.discriminatedUnion("action", [
   z.strictObject({
+    action: z.literal("addLine"),
+    revision,
+    item: line
+      .pick({
+        description: true,
+        qty: true,
+        unit: true,
+        unitPrice: true,
+        discount: true,
+      })
+      .partial()
+      .required({ description: true }),
+  }),
+  z.strictObject({
+    action: z.literal("removeLine"),
+    revision,
+    index: z.int().min(0).max(999),
+  }),
+  z.strictObject({
     action: z.literal("fix"),
     revision,
     field: Field,

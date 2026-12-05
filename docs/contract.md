@@ -26,6 +26,8 @@ Implement validate(draft, seller, now) as pure functions returning Issue[]. Keep
 
 ## HTTP handoffs
 
+The seller review endpoint accepts two additional revision-checked actions. `addLine` appends a seller-supplied item with a required description and optional quantity, unit, unit price and line discount. Money uses integer sen. The same demo code defaults as capture apply to the new line. `removeLine` deletes the selected zero-based index from the specified revision and reindexes its remaining field metadata. Both actions preserve captured and saved totals, revoke outstanding buyer links for the old revision and rerun draft checks. A mismatched total requires a separate confirmed fix. A draft with no lines remains editable and cannot be submitted.
+
 JSON by default. Parse both request and response. Use a consistent {error:{code,message}} envelope for app failures. The mock uses its own SDK-shaped responses. A supplies typed interfaces, storage primitives and failing-closed stubs (503 while absent). Replace stubs as their tickets land.
 
 | Module | Route under /api | Contract |

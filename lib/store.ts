@@ -16,6 +16,7 @@ import { AppError } from "./errors"
 import { enrich } from "./enrich"
 import receipt04 from "../fixtures/04-handwritten-receipt.expected.json"
 import { reviewChange } from "./review-change"
+import { afterRemoval } from "./line-change"
 import { assess, routeFor } from "./rules"
 import { buyerOperations, buyerTable } from "./buyer-requests"
 import { mockOperations, mockTables } from "./mock/store"
@@ -103,6 +104,7 @@ function operations(db: DatabaseSync) {
     input: UpdateDraft,
     now: Date,
     calculated: string[] = [],
+    removedLine?: number,
   ) {
     const { revision, draft, confirmed } = UpdateDraft.parse(input)
     const current = get(id)
@@ -119,9 +121,17 @@ function operations(db: DatabaseSync) {
         isDeepStrictEqual(fieldAt(draft, field), value),
       ),
     )
-    const derivedFields = current.derivedFields.filter((field) =>
-      isDeepStrictEqual(fieldAt(current.draft, field), fieldAt(draft, field)),
-    )
+    const derivedFields =
+      removedLine !== undefined
+        ? current.derivedFields.flatMap(
+            (field) => afterRemoval(field, removedLine) ?? [],
+          )
+        : current.derivedFields.filter((field) =>
+            isDeepStrictEqual(
+              fieldAt(current.draft, field),
+              fieldAt(draft, field),
+            ),
+          )
     const next = DraftRecord.parse({
       ...current,
       draft,
@@ -274,6 +284,7 @@ function operations(db: DatabaseSync) {
           },
           now,
           change.calculated,
+          action.action === "removeLine" ? action.index : undefined,
         )
       })
     },
