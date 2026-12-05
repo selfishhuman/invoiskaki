@@ -187,15 +187,19 @@ function Editor({ initial }: { initial: DraftRecord }) {
   return (
     <>
       <div className="eyebrow">{bm ? "02 / SEMAK" : "02 / CHECK"}</div>
-      <h1>{record.invoiceNo}</h1>
-      {record.batch && <section className="card"><h2>{bm?"Invois penyatuan":"Consolidated invoice"}</h2><p>{record.batch.month} · {record.batch.orders.length} {bm?"pesanan":"orders"} · {amount(record.draft.totals.total)}</p><details><summary>{bm?"Pesanan terpilih":"Selected orders"}</summary>{record.batch.orders.map(m=><p key={m.id}><Link href={"/review/"+m.id}>{m.invoiceNo}</Link> · {amount(m.total)}</p>)}</details><Link href="/consolidation">{bm?"Senarai penyatuan":"Consolidation queue"} →</Link></section>}
+      <div className="review-heading"><div>
+      <h1 className="doc-route-key">{record.invoiceNo}</h1>
+      <div className="review-buyer">{d.buyer.name || t.unknown}</div>
+      </div>
       <PdfPreview
         id={record.id}
         bm={bm}
         valid={record.status === "valid"}
         disabled={busy || name !== (d.buyer.name ?? "")}
       />
-      <p>
+      </div>
+      {record.batch && <section className="card"><h2>{bm?"Invois penyatuan":"Consolidated invoice"}</h2><p>{record.batch.month} · {record.batch.orders.length} {bm?"pesanan":"orders"} · {amount(record.draft.totals.total)}</p><details><summary>{bm?"Pesanan terpilih":"Selected orders"}</summary>{record.batch.orders.map(m=><p key={m.id}><Link href={"/review/"+m.id}>{m.invoiceNo}</Link> · {amount(m.total)}</p>)}</details><Link href="/consolidation">{bm?"Senarai penyatuan":"Consolidation queue"} →</Link></section>}
+      <p className="record-meta">
         {title} ·{" "}
         {new Intl.DateTimeFormat(bm ? "ms-MY" : "en-MY", {
           dateStyle: "medium",
@@ -224,6 +228,12 @@ function Editor({ initial }: { initial: DraftRecord }) {
       )}
       {locked && <OriginalReceipt record={record} bm={bm}/>}
       {record.retryOf !== undefined && <AttemptTrail record={record} />}
+      <div className="review-summary-strip">
+        <div><small>{bm ? "Jumlah perlu dibayar" : "Total payable"}</small><strong>{amount(d.totals.total)}</strong></div>
+        <a href="#review-checks">{locked ? (bm ? "Lihat status" : "View status") : (bm ? "Lihat semakan draf" : "View draft checks")} ↓</a>
+      </div>
+      <div className="review-columns">
+      <div className="review-checks" id="review-checks" tabIndex={-1}>
       {locked ? (
         <section className="card" aria-live="polite">
           <h2>{title}</h2>
@@ -305,6 +315,9 @@ function Editor({ initial }: { initial: DraftRecord }) {
           }}
         />
       )}
+      </div>
+      <div className="review-document">
+      {record.capture?.receipt04 && !record.capture?.receiptMime && <figure className="review-receipt"><figcaption>{bm ? "Resit asal" : "Original receipt"}</figcaption><img src={"/api/drafts/" + encodeURIComponent(record.id) + "/receipt"} alt={bm ? "Resit tulisan tangan" : "Handwritten order receipt"}/></figure>}
       <form
         className="card"
         onSubmit={(e) => {
@@ -312,6 +325,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
           void save()
         }}
       >
+        <header className="document-heading"><span>{bm ? "Butiran invois" : "Invoice details"}</span><strong>{record.invoiceNo}</strong></header>
         <label>
           {t.buyer}
           <input
@@ -355,6 +369,8 @@ function Editor({ initial }: { initial: DraftRecord }) {
           </button>
         )}
       </form>
+      </div>
+      </div>
     </>
   )
 }
