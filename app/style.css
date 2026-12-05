@@ -505,3 +505,8 @@ aside.card a,
 .correction-dialog input,.correction-dialog select { min-height:44px; padding:.5rem; margin: .25rem 0 .75rem; font:inherit; border:1px solid #628079; border-radius:8px; }
 .correction-dialog li { overflow-wrap:anywhere; }
 .correction-actions { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:.5rem; }
+
+.buyer-ids { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 16px; margin-block: 12px; }
+.buyer-ids dt { font-weight: 650; }
+.buyer-ids dd { overflow-wrap: anywhere; }
+.order-lines > summary { cursor: pointer; min-height: 44px; align-content: center; }

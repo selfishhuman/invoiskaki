@@ -2,7 +2,6 @@ import { createHash, randomBytes, randomUUID } from "node:crypto"
 import type { DatabaseSync } from "node:sqlite"
 import { z } from "zod"
 import { AppError } from "./errors"
-import { buyerMessage } from "./explain"
 import { assess } from "./rules"
 import {
   BuyerContext,
@@ -18,7 +17,7 @@ import {
   type SellerProfile,
 } from "./schemas"
 
-export const buyerTable = `CREATE TABLE IF NOT EXISTS buyer_requests (
+const buyerTable = `CREATE TABLE IF NOT EXISTS buyer_requests (
   digest TEXT PRIMARY KEY, requestId TEXT UNIQUE NOT NULL, draftId TEXT NOT NULL, revision INTEGER NOT NULL, fields TEXT NOT NULL,
   createdAt TEXT NOT NULL, expiresAt TEXT NOT NULL, state TEXT NOT NULL);
   CREATE INDEX IF NOT EXISTS buyer_requests_draft ON buyer_requests(draftId, state);`
@@ -27,6 +26,34 @@ const unavailable = () =>
   new AppError(410, "LINK_UNAVAILABLE", "Ask the seller for a new link.")
 const hash = (token: string) => createHash("sha256").update(token).digest("hex")
 const ttl = 30 * 60 * 1000
+export function ensureBuyerTable(db: DatabaseSync) {
+  const legacy = () => db.prepare("PRAGMA table_info(buyer_requests)").all()
+    .some(column => column.name === "draft_id")
+  if (!legacy()) {
+    db.exec(buyerTable)
+    return
+  }
+  db.exec("BEGIN IMMEDIATE")
+  try {
+    if (legacy()) {
+      db.exec("ALTER TABLE buyer_requests RENAME TO buyer_requests_legacy")
+      db.exec(buyerTable)
+      const insert = db.prepare(`INSERT INTO buyer_requests
+        (digest,requestId,draftId,revision,fields,createdAt,expiresAt,state)
+        VALUES(?,?,?,?,?,?,?,?)`)
+      for (const row of db.prepare("SELECT * FROM buyer_requests_legacy ORDER BY rowid").all()) {
+        const createdAt = new Date(Date.parse(String(row.expires)) - ttl).toISOString()
+        insert.run(row.digest, randomUUID(), row.draft_id, row.revision, row.fields,
+          createdAt, row.expires, row.state === "replaced" ? "revoked" : row.state)
+      }
+      db.exec("DROP TABLE buyer_requests_legacy")
+    }
+    db.exec("COMMIT")
+  } catch (error) {
+    db.exec("ROLLBACK")
+    throw error
+  }
+}
 export function buyerOperations(
   db: DatabaseSync,
   transaction: <T>(fn: () => T) => T,
@@ -34,7 +61,7 @@ export function buyerOperations(
   seller: () => SellerProfile,
 ) {
   function open(token: string, now: Date) {
-    if (!/^[A-Za-z0-9_-]{32}$/.test(token)) throw unavailable()
+    if (![32, 43].includes(token.length) || !/^[A-Za-z0-9_-]+$/.test(token)) throw unavailable()
     const digest = hash(token)
     const row = db
       .prepare(
@@ -102,10 +129,7 @@ export function buyerOperations(
         )
           throw new AppError(503, "BASE_URL", "Check the demo buyer origin.")
         const token = randomBytes(24).toString("base64url")
-        const formUrl = base.origin + "/f/" + token
-        const message = buyerMessage(record, fields, formUrl, lang)
-        if (!message)
-          throw new AppError(409, "NO_REQUEST", "Cannot prepare this request.")
+        const formUrl = base.origin + "/f/" + token + "?lang=" + lang
         const createdAt = now.toISOString(),
           expiresAt = new Date(+now + ttl).toISOString()
         db.prepare(
@@ -124,7 +148,7 @@ export function buyerOperations(
         )
         return RequestResult.parse({
           formUrl,
-          message,
+          message: formUrl,
           waLink: null,
           fields,
           expiresAt,

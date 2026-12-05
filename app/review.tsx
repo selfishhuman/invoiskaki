@@ -326,7 +326,13 @@ function Editor({ initial }: { initial: DraftRecord }) {
             {t[message]}
           </p>
         )}
-        <h2>{t.lines}</h2>
+        {d.buyer.type === "business" && (
+          <dl className="buyer-ids">
+            <dt>BRN</dt><dd>{d.buyer.brn || (bm ? "Belum diberikan" : "Missing")}</dd>
+            <dt>TIN</dt><dd>{d.buyer.tin || (bm ? "Belum diberikan" : "Missing")}</dd>
+          </dl>
+        )}
+        <details className="order-lines"><summary>{t.lines}</summary>
         {d.lines.map((l, i) => (
           <div className="row" key={i}>
             <span>{l.description}</span>
@@ -335,6 +341,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
             </span>
           </div>
         ))}
+        </details>
         <div className="row total">
           <strong>{t.total}</strong>
           <strong>{amount(d.totals.total)}</strong>

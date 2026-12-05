@@ -60,4 +60,4 @@ Draft submission returns HTTP 202 and submitted on local acceptance. Poll the st
 
 ## C2 language handoff
 
-Import `explainIssue(issue, lang)` and `fixLabel(issue, lang)` from `@/lib/explain` for the review screen. The explanation endpoint uses the same templates. Rendering an explanation or fix label never changes the draft. For D1, call `buyerMessage(record, validation.requestFields, formUrl, lang)` with a fresh server assessment and the form URL just issued. A null result means no message should be offered. A string is a preview for the seller to share manually. The helper stores and sends nothing.
+Import `explainIssue(issue, lang)` and `fixLabel(issue, lang)` from `@/lib/explain` for the review screen. The explanation endpoint uses the same templates. Rendering an explanation or fix label never changes the draft. D1 issues a buyer link after a fresh server assessment. The response's `message` field contains the same URL as `formUrl`. Copy and Share send only that URL, with the selected language for the buyer form.

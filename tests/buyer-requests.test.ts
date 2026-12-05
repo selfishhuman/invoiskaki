@@ -53,6 +53,7 @@ it("06 scopes public context to TIN, consumes once, preserves BRN and exposes no
     token = tokenOf(result.formUrl)
   expect(token.length).toBe(32)
   expect(result.fields).toEqual(["buyer.tin"])
+  expect(result.message === result.formUrl).toBe(true)
   const context = await read(token)
   expect(context.headers.get("cache-control")).toContain("no-store")
   expect(await context.json()).toEqual({
