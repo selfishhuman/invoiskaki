@@ -41,7 +41,7 @@ test("390px · keyboard capture, ledger search, bilingual review and direct link
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(expectedUrl)
   await page.getByRole("button", { name: "BM", exact: true }).click()
-  await expect(page.getByText("TIN syarikat diperlukan")).toBeVisible()
+  await expect(page.getByText("TIN syarikat belum diisi")).toBeVisible()
   await page.getByRole("link", { name: "Semua invois" }).click()
   await expect(search).toHaveValue("ahmad")
   await expect(

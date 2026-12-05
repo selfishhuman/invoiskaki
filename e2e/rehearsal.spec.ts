@@ -22,7 +22,8 @@ for (const language of ["EN", "BM"] as const) {
         await page.goto("/invoices")
         await page.getByRole("searchbox").fill("12400")
         await page.getByRole("link", { name: new RegExp(invoice) }).click()
-        await page.getByRole("button", { name: bm ? "Minta maklumat" : "Ask buyer" }).click()
+        await page.locator(".buyer-request > summary").click()
+        await page.getByRole("button", { name: bm ? "Jana pautan" : "Generate link" }).click()
         const link = page.getByLabel(bm ? "Pautan pembeli" : "Buyer link")
         const buyerContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
         try {
@@ -80,8 +81,7 @@ for (const language of ["EN", "BM"] as const) {
           : (bm ? /Pesanan ini layak untuk penyatuan/ : /order is eligible for consolidation/)
         const row = page.locator(".row").filter({has: page.getByText(reason)})
         await expect(row).toBeVisible()
-        await row.getByText(bm ? "Butiran semakan" : "Check details", {exact:true}).click()
-        await expect(page.getByText(regime === "full" ? /OVER_10K_INDIVIDUAL/ : /CONSOLIDATION_ALLOWED/).first()).toBeVisible()
+        await expect(row).toHaveAttribute("data-severity", regime === "full" ? "error" : "info")
         await expect(page.getByRole("button", { name: bm ? "Hantar demo" : "Submit demo" })).toHaveCount(0)
       }
     } finally {

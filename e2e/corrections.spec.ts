@@ -6,7 +6,8 @@ test("04 requires explicit approval for RM255 and separate checks for quantity a
   await page.goto("/")
   await page.getByRole("radio", { name: /Handwritten receipt/ }).check()
   await page.getByRole("button", { name: /Create draft/ }).click()
-  const amounts = page.getByRole("button", { name: "Review amounts" }),
+  const amountWarning = page.locator('.check-issue[data-severity="error"]').filter({hasText: "RM255.00"}),
+    amounts = amountWarning.getByRole("button", { name: "Review amounts" }),
     dlg = page.getByRole("dialog")
   await expect(amounts).toBeVisible()
   const id = page.url().split("/").pop()!,
@@ -17,7 +18,7 @@ test("04 requires explicit approval for RM255 and separate checks for quantity a
   await amounts.click()
   await expect(dlg.getByText(/Kuih muih.*RM135.00/)).toBeVisible()
   await expect(dlg.getByText(/Mee goreng.*RM120.00/)).toBeVisible()
-  await dlg.getByRole("button", { name: "Cancel" }).click()
+  await dlg.getByRole("button", { name: "Close", exact: true }).click()
   expect((await get()).revision).toBe(1)
   await page.getByRole("button", { name: "BM", exact: true }).click()
   await page.getByRole("button", { name: "Semak amaun" }).click()
