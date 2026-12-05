@@ -123,8 +123,8 @@ export function Shell({ children }: { children: ReactNode }) {
             <img src="/icon.svg" alt="" width="40" height="40" />
             InvoisKaki
           </Link>
-<nav
-          className="appnav"
+          <nav
+          className={path.startsWith("/review/") ? "appnav review-nav" : "appnav"}
           aria-label={bm ? "Navigasi utama" : "Main navigation"}
         >
           {tabs.map(([url, en, ms, d]) => (
