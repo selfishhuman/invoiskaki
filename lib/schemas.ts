@@ -198,7 +198,10 @@ export const ExplainResult = z.strictObject({
 })
 export const ExtractInput = z.union([
   z.strictObject({ fixtureId: required }),
-  z.strictObject({ text: z.string().min(1), source: Source }),
+  z.strictObject({
+    text: z.string().min(1),
+    source: z.enum(["text", "whatsapp"]),
+  }),
 ])
 export const ExtractResult = CreateDraft
 export const SubmitInput = z.strictObject({ revision })

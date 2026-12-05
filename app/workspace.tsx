@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react"
 import { z } from "zod"
-import { ApiError, DraftRecord, Summary } from "@/lib/schemas"
+import { ApiError, DraftRecord, ExtractResult, Summary } from "@/lib/schemas"
+import { IMAGE_BYTES, TEXT_BYTES } from "@/lib/extract/limits"
 import { formatRM } from "@/lib/money"
 import { Fixture } from "@/lib/fixture-schema"
 import { DraftCheck } from "./draft-check"
@@ -11,7 +12,16 @@ const copy = {
   en: {
     demo: "Demo · No filing",
     heading: "Start an invoice",
-    hint: "Choose a sample order. Your draft stays on the local demo server.",
+    hint: "Choose a sample, paste its order text or upload the original receipt. Your draft stays on the local demo server.",
+    paste: "Paste text",
+    upload: "Receipt image",
+    cache: "Offline demo",
+    chat: "Order text",
+    file: "Choose a PNG or JPEG",
+    calculated: "Calculated from items",
+    miss: "No match in the offline demo. Choose a sample or use its original text or image.",
+    large: "Use up to 64 KiB of text or a 4 MiB image.",
+    unsupported: "Choose a PNG or JPEG image.",
     sample: "Sample orders",
     saved: "Saved drafts",
     empty: "Your drafts will appear here.",
@@ -37,7 +47,16 @@ const copy = {
   ms: {
     demo: "Demo · Tiada penghantaran rasmi",
     heading: "Mulakan invois",
-    hint: "Pilih contoh pesanan untuk membuat draf pada pelayan tempatan.",
+    hint: "Pilih contoh, tampal teks pesanan atau muat naik resit asal. Draf anda kekal pada pelayan tempatan.",
+    paste: "Tampal teks",
+    upload: "Gambar resit",
+    cache: "Demo luar talian",
+    chat: "Teks pesanan",
+    file: "Pilih PNG atau JPEG",
+    calculated: "Dikira daripada item",
+    miss: "Tiada padanan dalam demo luar talian. Pilih contoh atau gunakan teks atau gambar asalnya.",
+    large: "Gunakan teks sehingga 64 KiB atau gambar sehingga 4 MiB.",
+    unsupported: "Pilih gambar PNG atau JPEG.",
     sample: "Contoh pesanan",
     saved: "Draf disimpan",
     empty: "Draf anda akan dipaparkan di sini.",
@@ -69,8 +88,9 @@ async function api<T extends z.ZodType>(
   const res = await fetch("/api/" + url, {
     method,
     cache: "no-store",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(data),
+    headers:
+      data instanceof FormData ? {} : { "Content-Type": "application/json" },
+    body: data instanceof FormData ? data : JSON.stringify(data),
   })
   const payload: unknown = await res.json()
   if (!res.ok) throw new Error(ApiError.parse(payload).error.code)
@@ -81,11 +101,16 @@ export function Workspace() {
   const [lang, setLang] = useState<"en" | "ms">("en")
   const [samples, setSamples] = useState<Fixture[]>([])
   const [selected, select] = useState(0)
+  const [mode, setMode] = useState<"sample" | "paste" | "upload">("sample")
+  const [text, setText] = useState("")
+  const [image, setImage] = useState<File>()
   const [drafts, setDrafts] = useState<Summary[]>([])
   const [record, setRecord] = useState<DraftRecord>()
   const [name, setName] = useState("")
   const [busy, setBusy] = useState(true)
-  const [message, setMessage] = useState<"error" | "stale" | "savedOk">()
+  const [message, setMessage] = useState<
+    "error" | "stale" | "savedOk" | "miss" | "large" | "unsupported"
+  >()
   const t = copy[lang]
   useEffect(() => {
     document.documentElement.lang = lang
@@ -125,16 +150,43 @@ export function Workspace() {
       if (saving) setMessage("savedOk")
       else window.scrollTo(0, 0)
     } catch (error) {
+      const code = error instanceof Error ? error.message : ""
       setMessage(
-        error instanceof Error && error.message === "STALE_REVISION"
-          ? "stale"
-          : "error",
+        code === "CACHE_MISS"
+          ? "miss"
+          : code === "INPUT_TOO_LARGE"
+            ? "large"
+            : code === "UNSUPPORTED_MEDIA"
+              ? "unsupported"
+              : code === "STALE_REVISION"
+                ? "stale"
+                : "error",
       )
     } finally {
       setBusy(false)
     }
   }
   const sample = samples[selected]
+  async function capture() {
+    let input: unknown
+    if (mode === "sample") input = { fixtureId: sample.id }
+    else if (mode === "paste") {
+      if (new TextEncoder().encode(text).length > TEXT_BYTES)
+        throw Error("INPUT_TOO_LARGE")
+      input = { text, source: "text" }
+    } else {
+      if (!image) throw Error()
+      if (image.size > IMAGE_BYTES) throw Error("INPUT_TOO_LARGE")
+      const form = new FormData()
+      form.set("image", image)
+      input = form
+    }
+    const extracted = await api("extract", ExtractResult, "POST", input)
+    const created = await api("drafts", DraftRecord, "POST", extracted)
+    setImage(undefined)
+    setText("")
+    return created
+  }
   const d = record?.draft
   return (
     <>
@@ -235,6 +287,9 @@ export function Workspace() {
                 <strong>{t.total}</strong>
                 <strong>{amount(d.totals.total)}</strong>
               </div>
+              {record.derivedFields.includes("totals.total") && (
+                <small>{t.calculated}</small>
+              )}
               <p>{t.note}</p>
               <button
                 className="primary"
@@ -250,42 +305,85 @@ export function Workspace() {
             <p>{t.hint}</p>
             <div className="columns">
               <section className="card">
-                <h2>{t.sample}</h2>
-                <fieldset disabled={busy}>
-                  <legend className="sr-only">{t.choose}</legend>
-                  {samples.map((f, i) => (
-                    <label className="option" key={f.id}>
-                      <input
-                        type="radio"
-                        name="sample"
-                        checked={selected === i}
-                        onChange={() => select(i)}
-                      />
-                      <span>
-                        {lang === "en" ? f.title : f.titleMs}
-                        <small>
-                          {f.input.source === "whatsapp"
-                            ? "WhatsApp"
-                            : f.input.kind === "image"
-                              ? t.photo
-                              : t.text}
-                        </small>
-                      </span>
-                      <b>{amount(f.draft.totals.total)}</b>
-                    </label>
+                <small>{t.cache}</small>
+                <div
+                  className="capture-tabs"
+                  role="group"
+                  aria-label={t.choose}
+                >
+                  {(["sample", "paste", "upload"] as const).map((m) => (
+                    <button
+                      type="button"
+                      key={m}
+                      disabled={busy}
+                      aria-pressed={mode === m}
+                      onClick={() => {
+                        setMode(m)
+                        setMessage(undefined)
+                        if (m !== "upload") setImage(undefined)
+                      }}
+                    >
+                      {t[m]}
+                    </button>
                   ))}
-                </fieldset>
+                </div>
+                {mode === "sample" ? (
+                  <fieldset disabled={busy}>
+                    <legend className="sr-only">{t.choose}</legend>
+                    {samples.map((f, i) => (
+                      <label className="option" key={f.id}>
+                        <input
+                          type="radio"
+                          name="sample"
+                          checked={selected === i}
+                          onChange={() => select(i)}
+                        />
+                        <span>
+                          {lang === "en" ? f.title : f.titleMs}
+                          <small>
+                            {f.input.source === "whatsapp"
+                              ? "WhatsApp"
+                              : f.input.kind === "image"
+                                ? t.photo
+                                : t.text}
+                          </small>
+                        </span>
+                        <b>{amount(f.draft.totals.total)}</b>
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : mode === "paste" ? (
+                  <label className="capture-input">
+                    {t.chat}
+                    <textarea
+                      disabled={busy}
+                      value={text}
+                      rows={5}
+                      onChange={(e) => setText(e.target.value)}
+                    />
+                  </label>
+                ) : (
+                  <label className="capture-input">
+                    {t.file}
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg"
+                      disabled={busy}
+                      onChange={(e) => setImage(e.target.files?.[0])}
+                    />
+                  </label>
+                )}
                 <button
                   className="primary"
-                  disabled={!sample || busy}
-                  onClick={() =>
-                    work(() =>
-                      api("drafts", DraftRecord, "POST", {
-                        draft: sample.draft,
-                        derivedFields: sample.derivedFields,
-                      }),
-                    )
+                  disabled={
+                    busy ||
+                    (mode === "sample"
+                      ? !sample
+                      : mode === "paste"
+                        ? !text.trim()
+                        : !image)
                   }
+                  onClick={() => work(capture)}
                 >
                   {busy ? t.loading : t.create + "  →"}
                 </button>

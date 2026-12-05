@@ -33,7 +33,7 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | A | GET fixtures, GET/PATCH seller | Manifest with demo drafts, current profile or updated profile |
 | A | GET/POST drafts, GET/PUT drafts/[id] | List summaries, create from {draft}, fetch record, save {revision,draft,confirmed}. Return current record on success |
 | A | POST validate | {draft,seller,confirmed?} → {issues,route,ready,requestFields}. Submit always reloads trusted data |
-| C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. 503 on unknown cache input |
+| C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. See [C1 limits and exact-match rules](extraction.md). 503 on unknown cache input |
 | C | POST explain | {issues,lang} → {explanations}. lang is ms or en |
 | D | POST drafts/[id]/buyer-request, GET requests | {revision,lang} → {formUrl,message,waLink,expiresAt,fields}. List request metadata and states |
 | D | GET/POST buyer-form/[token] | Minimal public context and requested paths. Accept only requested values plus consent |

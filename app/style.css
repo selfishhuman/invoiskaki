@@ -224,3 +224,34 @@ form input {
     gap: 6px;
   }
 }
+
+.capture-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 8px 0 18px;
+}
+.capture-tabs button {
+  border-radius: 8px;
+  padding: 8px 11px;
+  font-size: 14px;
+}
+.capture-tabs button[aria-pressed="true"] {
+  background: var(--ik-mint);
+  color: var(--ik-ink);
+}
+.capture-input {
+  display: block;
+  font-weight: 600;
+}
+.capture-input textarea,
+.capture-input input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+  padding: 12px;
+  border: 1px solid #77968a;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 400;
+}
