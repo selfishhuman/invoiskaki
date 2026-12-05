@@ -1,0 +1,16 @@
+/InvoisKaki-codex-bundle/
+/InvoisKaki-team-kit.zip
+node_modules/
+.next/
+out/
+.data/
+.env*
+!.env.example
+coverage/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.vercel/
+playwright-report/
+test-results/

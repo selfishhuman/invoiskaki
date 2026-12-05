@@ -1,0 +1,23 @@
+{
+  "source": "whatsapp",
+  "buyer": {
+    "type": "business",
+    "name": "Contoh Teknologi Sdn Bhd",
+    "tin": "C20000000010",
+    "brn": "202301000001",
+    "email": "accounts@contoh-teknologi.example",
+    "address": { "line1": "Lot 5, Jalan Contoh 1/2", "city": "Petaling Jaya", "postcode": "46000", "state": "10", "country": "MYS" }
+  },
+  "lines": [
+    { "description": "Nasi briyani ayam", "qty": 40, "unit": "pax", "unitPrice": 1800, "classification": "022", "taxType": "06" },
+    { "description": "Teh tarik", "qty": 40, "unit": "cup", "unitPrice": 300, "classification": "022", "taxType": "06" },
+    { "description": "Delivery", "qty": 1, "unit": "trip", "unitPrice": 5000, "classification": "022", "taxType": "06" }
+  ],
+  "totals": { "subtotal": 89000, "tax": 0, "total": 89000, "currency": "MYR" },
+  "issueDate": "2026-12-02T01:30:00.000Z",
+  "confidence": {
+    "buyer.type": 0.97, "buyer.name": 0.96, "buyer.tin": 0.95, "buyer.brn": 0.95, "buyer.address": 0.9,
+    "lines.0.qty": 0.95, "lines.0.unitPrice": 0.95, "lines.1.qty": 0.94, "lines.1.unitPrice": 0.94,
+    "lines.2.unitPrice": 0.9, "totals.total": 0.95
+  }
+}

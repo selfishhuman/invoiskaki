@@ -1,0 +1,18 @@
+{
+  "source": "photo",
+  "buyer": {
+    "type": "unknown",
+    "name": "Tadika Ceria Contoh"
+  },
+  "lines": [
+    { "description": "Kuih muih", "qty": 3, "unit": "tray", "unitPrice": 4500, "classification": "022", "taxType": "06" },
+    { "description": "Mee goreng", "qty": 2, "unit": "tray", "unitPrice": 6000, "classification": "022", "taxType": "06" }
+  ],
+  "totals": { "subtotal": 26500, "tax": 0, "total": 26500, "currency": "MYR" },
+  "issueDate": "2026-12-01T04:00:00.000Z",
+  "confidence": {
+    "buyer.type": 0.55, "buyer.name": 0.82,
+    "lines.0.qty": 0.9, "lines.0.unitPrice": 0.85, "lines.1.qty": 0.62, "lines.1.unitPrice": 0.8,
+    "totals.total": 0.78
+  }
+}

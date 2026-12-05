@@ -1,0 +1,19 @@
+{
+  "source": "whatsapp",
+  "buyer": {
+    "type": "business",
+    "name": "Baharu Maju Sdn Bhd",
+    "phone": "+60190001234"
+  },
+  "lines": [
+    { "description": "Nasi lemak", "qty": 30, "unit": "pax", "unitPrice": 1200, "classification": "022", "taxType": "06" },
+    { "description": "Air sirap", "qty": 30, "unit": "cup", "unitPrice": 200, "classification": "022", "taxType": "06" }
+  ],
+  "totals": { "subtotal": 42000, "tax": 0, "total": 42000, "currency": "MYR" },
+  "issueDate": "2026-12-02T02:10:00.000Z",
+  "confidence": {
+    "buyer.type": 0.93, "buyer.name": 0.9, "buyer.phone": 0.95,
+    "lines.0.qty": 0.95, "lines.0.unitPrice": 0.93, "lines.1.qty": 0.93, "lines.1.unitPrice": 0.92,
+    "totals.total": 0.95
+  }
+}

@@ -1,0 +1,13 @@
+:root {
+  --ik-ink: #103a39;
+  --ik-primary: #00695c;
+  --ik-mint: #e0faec;
+  --ik-accent: #ffbc6b;
+  --ik-paper: #f7faf7;
+  --ik-error: #b42318;
+  --ik-warning: #874800;
+  --ik-valid: #216437;
+  --ik-muted: #505e60;
+  --ik-radius: 16px;
+  --ik-font: system-ui, "Segoe UI", sans-serif;
+}

@@ -1,0 +1,18 @@
+{
+  "source": "text",
+  "buyer": {
+    "type": "individual",
+    "name": "Zul",
+    "phone": "+60123456789"
+  },
+  "lines": [
+    { "description": "Nasi lemak ayam goreng", "qty": 50, "unit": "pax", "unitPrice": 1200, "classification": "022", "taxType": "06" }
+  ],
+  "totals": { "subtotal": 60000, "tax": 0, "total": 60000, "currency": "MYR" },
+  "issueDate": "2026-12-02T03:00:00.000Z",
+  "confidence": {
+    "buyer.type": 0.8, "buyer.name": 0.85, "buyer.phone": 0.95,
+    "lines.0.qty": 0.95, "lines.0.unitPrice": 0.92, "lines.0.description": 0.75,
+    "totals.total": 0.9
+  }
+}

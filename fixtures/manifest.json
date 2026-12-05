@@ -1,0 +1,69 @@
+[
+  {
+    "id": "01-happy-path",
+    "title": "Corporate HR lunch order",
+    "titleMs": "Tempahan makan tengah hari HR syarikat",
+    "input": {
+      "kind": "text",
+      "file": "01-happy-path.txt",
+      "source": "whatsapp"
+    },
+    "expected": "01-happy-path.expected.json"
+  },
+  {
+    "id": "02-missing-buyer-info",
+    "title": "New corporate client, no TIN/BRN",
+    "titleMs": "Pelanggan syarikat baharu, tiada TIN/BRN",
+    "input": {
+      "kind": "text",
+      "file": "02-missing-buyer-info.txt",
+      "source": "whatsapp"
+    },
+    "expected": "02-missing-buyer-info.expected.json"
+  },
+  {
+    "id": "03-wedding-12400",
+    "title": "RM12,400 wedding order",
+    "titleMs": "Tempahan majlis kahwin RM12,400",
+    "input": {
+      "kind": "text",
+      "file": "03-wedding-12400.txt",
+      "source": "whatsapp"
+    },
+    "expected": "03-wedding-12400.expected.json"
+  },
+  {
+    "id": "04-handwritten-receipt",
+    "title": "Handwritten receipt photo",
+    "titleMs": "Gambar bil tulisan tangan",
+    "input": {
+      "kind": "image",
+      "file": "04-handwritten-receipt.png",
+      "mime": "image/png",
+      "source": "photo"
+    },
+    "expected": "04-handwritten-receipt.expected.json"
+  },
+  {
+    "id": "05-manglish-chat",
+    "title": "Manglish chat",
+    "titleMs": "Chat Manglish",
+    "input": {
+      "kind": "text",
+      "file": "05-manglish-chat.txt",
+      "source": "text"
+    },
+    "expected": "05-manglish-chat.expected.json"
+  },
+  {
+    "id": "06-ahmad-tin-only",
+    "titleMs": "Ahmad Catering hanya perlu beri TIN",
+    "input": {
+      "source": "whatsapp",
+      "kind": "text",
+      "file": "06-ahmad-tin-only.txt"
+    },
+    "title": "Ahmad Catering needs only a TIN",
+    "expected": "06-ahmad-tin-only.expected.json"
+  }
+]

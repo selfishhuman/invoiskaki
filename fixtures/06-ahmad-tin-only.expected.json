@@ -1,0 +1,41 @@
+{
+  "source": "whatsapp",
+  "buyer": {
+    "type": "business",
+    "name": "Ahmad Catering Sdn Bhd",
+    "brn": "202001012345",
+    "address": {
+      "state": "10",
+      "country": "MYS",
+      "city": "Shah Alam",
+      "postcode": "40000",
+      "line1": "12 Jalan Contoh"
+    }
+  },
+  "lines": [
+    {
+      "unitPrice": 3100,
+      "description": "Corporate buffet",
+      "taxType": "06",
+      "unit": "pax",
+      "qty": 400,
+      "classification": "022"
+    }
+  ],
+  "totals": {
+    "currency": "MYR",
+    "subtotal": 1240000,
+    "total": 1240000,
+    "tax": 0
+  },
+  "issueDate": "2026-12-02T01:30:00Z",
+  "confidence": {
+    "totals.total": 0.99,
+    "buyer.type": 0.99,
+    "lines.0.qty": 0.99,
+    "buyer.brn": 0.97,
+    "buyer.address": 0.95,
+    "lines.0.unitPrice": 0.99,
+    "buyer.name": 0.98
+  }
+}

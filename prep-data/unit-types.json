@@ -1,0 +1,16 @@
+[
+{"code":"C62","name":"one"},
+{"code":"EA","name":"each"},
+{"code":"H87","name":"piece"},
+{"code":"KGM","name":"kilogram"},
+{"code":"GRM","name":"gram"},
+{"code":"LTR","name":"litre"},
+{"code":"MTR","name":"metre"},
+{"code":"SET","name":"set"},
+{"code":"PR","name":"pair"},
+{"code":"DZN","name":"dozen"},
+{"code":"HUR","name":"hour"},
+{"code":"DAY","name":"day"},
+{"code":"MON","name":"month"},
+{"code":"XUN","name":"Unit"}
+]

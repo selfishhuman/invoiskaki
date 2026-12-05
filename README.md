@@ -1,0 +1,34 @@
+<img src="brand/mark.svg" width="68" alt="InvoisKaki chat receipt">
+
+# InvoisKaki
+
+**From WhatsApp order to invoice, with the missing details checked.**
+
+A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask the buyer for just what is missing, then submit to a local simulator.
+
+## Start here
+
+This is the shared **Codex build kit**. The application starts with A1. There is no running invoice service yet.
+
+1. **[Read the team briefing on GitHub](docs/team.md)** and pick one owner per row. For interactive copy buttons, clone the repo or download its ZIP, extract it and open [TEAM.html](TEAM.html) in a browser.
+2. Use this folder as the Git and Codex project root. Run `node scripts/check.mjs` with Node 24. The kit needs no packages or keys.
+3. Each person opens their own clone in Codex. Use GitHub Issues for assignments, pull requests for review and WhatsApp for urgent coordination. Keep decisions on the issue.
+4. Find your [GitHub issue](https://github.com/selfishhuman/invoiskaki/issues) and use the matching [Codex prompt](PROMPTS.md). QA and pitch preparation can start immediately.
+
+| Teammate | Role | Start here |
+|---|---|---|
+| @selfishhuman | Developer and repo owner | A1, then the remaining app tickets. Review defects, integrate and merge. |
+| @StickBide | Mobile and usability QA | Q1. Test capture, seller screens, language, layout and sharing. |
+| @azurekso | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
+| @GlennLeeWenHan | Pitcher and presenter | P1. Prepare the story, demo timing, backup screenshots and Q&A. |
+
+## Decisions that travel with every clone
+
+- [Product and UX](invoiskaki_product_ux_specification.md) defines the screens, brand, acceptance cases and decisions from both inputs.
+- [Codex instructions](AGENTS.md) and [engineering contract](docs/contract.md) define boundaries and handoffs.
+- [Build tickets](PROMPTS.md) include acceptance tests. GitHub Issues holds live assignments and progress.
+- [Demo inputs](fixtures/manifest.json) and [reference data](prep-data/README.md) are local. Use synthetic data only.
+
+Keep the **Demo** label on screen and on exports. No government filing, tax advice, official signature or real customer messaging is part of this build.
+
+The original local inputs are preserved under `InvoisKaki-codex-bundle/`, excluded from distribution. Open the root project, where the merged instructions live. Regenerate the offline briefing after editing tickets with `node scripts/brief.mjs`.

@@ -1,0 +1,6 @@
+[02/12/2026, 09:14] Nurul (HR Contoh Teknologi): Hi Kak Aida, nak order lunch untuk town hall Jumaat ni
+[02/12/2026, 09:15] Nurul (HR Contoh Teknologi): 40 pax nasi briyani ayam @ RM18
+[02/12/2026, 09:15] Nurul (HR Contoh Teknologi): 40 teh tarik @ RM3
+[02/12/2026, 09:16] Puan Aida: Boleh! Delivery RM50 ya
+[02/12/2026, 09:18] Nurul (HR Contoh Teknologi): Ok. Invoice to: Contoh Teknologi Sdn Bhd, TIN C20000000010, SSM 202301000001. Address: Lot 5, Jalan Contoh 1/2, 46000 Petaling Jaya, Selangor. Email accounts@contoh-teknologi.example
+[02/12/2026, 09:20] Puan Aida: Noted, total RM890. Terima kasih!
