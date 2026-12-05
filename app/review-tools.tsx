@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { api } from "./client"
+import { useShell } from "./shell"
 import { DraftRecord, Field, type Issue, type Validation } from "@/lib/schemas"
 import { fixLabel } from "@/lib/explain"
 import { formatRM, lineSen, toSen } from "@/lib/money"
@@ -53,6 +54,7 @@ export function ReviewTools({
     [error, setError] = useState("")
   const dialog = useRef<HTMLDialogElement>(null),
     flight = useRef(false)
+  const { seller } = useShell()
   useEffect(() => {
     if (!mode) return
     const el = dialog.current
@@ -61,7 +63,15 @@ export function ReviewTools({
   }, [!!mode])
   useEffect(() => () => onBusy(false), [onBusy])
   function start(m: Mode) {
-    setValue(inputValue(read(d, m.field), isMoney(m.field)))
+    setValue(
+      inputValue(
+        read(
+          { ...d, supplier: { ...seller.data, ...record.retrySupplier } },
+          m.field,
+        ),
+        isMoney(m.field),
+      ),
+    )
     setError("")
     setMode(m)
     onBusy(true)
@@ -91,6 +101,22 @@ export function ReviewTools({
     "totals.tax": t("Tax", "Cukai"),
     "totals.total": t("Payable total", "Jumlah perlu dibayar"),
     issueDate: t("Issue time (UTC ISO)", "Masa invois (ISO UTC)"),
+    ...(record.retryOf !== undefined
+      ? {
+          "supplier.tin": t(
+            "Supplier TIN (this invoice)",
+            "TIN pembekal (invois ini)",
+          ),
+          "supplier.brn": t(
+            "Supplier BRN (this invoice)",
+            "BRN pembekal (invois ini)",
+          ),
+          "supplier.msic": t(
+            "Supplier MSIC (this invoice)",
+            "MSIC pembekal (invois ini)",
+          ),
+        }
+      : {}),
   }
   const lineLabels: Record<string, string> = {
     description: t("Description", "Keterangan"),
@@ -167,10 +193,18 @@ export function ReviewTools({
         body = { ...body, value: parsed }
       }
       const next = await api(
-        "drafts/" + record.id + "/review",
+        "drafts/" +
+          record.id +
+          (mode.field.startsWith("supplier.") ? "/retry/supplier" : "/review"),
         DraftRecord,
         "POST",
-        body,
+        mode.field.startsWith("supplier.")
+          ? {
+              revision: record.revision,
+              field: mode.field.slice(9),
+              value: value.trim(),
+            }
+          : body,
       )
       setMode(undefined)
       onBusy(false)
@@ -187,6 +221,7 @@ export function ReviewTools({
     "NO_CURRENT_CHECK",
     "NO_CURRENT_FIX",
     "LOCKED",
+    "STALE_OR_LOCKED",
   ].includes(error)
   async function reload() {
     if (flight.current) return

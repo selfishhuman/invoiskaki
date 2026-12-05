@@ -5,6 +5,9 @@ import { AppError } from "../errors"
 import { assess } from "../rules"
 import {
   CompleteOrder,
+  Attempts,
+  SellerProfile as Profile,
+  RetrySupplierInput,
   DraftRecord,
   SubmissionSnapshot,
   SubmissionStatus,
@@ -16,7 +19,8 @@ import { Envelope, examine, MAX_BODY } from "./verify"
 export const mockTables = `CREATE TABLE IF NOT EXISTS mock_batches(uid TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, received INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS mock_fingerprints ON mock_batches(fingerprint,received);
 CREATE TABLE IF NOT EXISTS mock_documents(uuid TEXT PRIMARY KEY,batch TEXT NOT NULL,code TEXT NOT NULL,document TEXT NOT NULL,readyAt INTEGER NOT NULL,reason TEXT);
-CREATE TABLE IF NOT EXISTS mock_rejections(batch TEXT NOT NULL,code TEXT NOT NULL,reason TEXT NOT NULL);`
+CREATE TABLE IF NOT EXISTS mock_rejections(batch TEXT NOT NULL,code TEXT NOT NULL,reason TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS rejected_revisions(draftId TEXT NOT NULL,revision INTEGER NOT NULL,body TEXT NOT NULL,PRIMARY KEY(draftId,revision));`
 export function mockOnly() {
   if ((process.env.SUBMISSION_MODE ?? "mock") !== "mock")
     throw new AppError(
@@ -46,6 +50,9 @@ export const Details = z.object({
   reason: z.string().optional(),
 })
 type Tx = <T>(fn: () => T) => T
+export function invoiceSeller(r: DraftRecord, profile: SellerProfile) {
+  return r.snapshot?.seller ?? Profile.parse({ ...profile, ...r.retrySupplier })
+}
 export function mockOperations(
   db: DatabaseSync,
   tx: Tx,
@@ -173,7 +180,112 @@ export function mockOperations(
       reason: r.snapshot?.mockReason,
     })
   }
+  function archived(id: string, revision: number) {
+    const row = db
+      .prepare(
+        "SELECT body FROM rejected_revisions WHERE draftId=? AND revision=?",
+      )
+      .get(id, revision)
+    if (!row)
+      throw new AppError(404, "NO_ATTEMPT", "Rejected revision not found.")
+    return DraftRecord.parse(JSON.parse(String(row.body)))
+  }
   return {
+    archived,
+    correctSupplier: (
+      id: string,
+      input: z.infer<typeof RetrySupplierInput>,
+      now = new Date(),
+    ) =>
+      tx(() => {
+        const { revision, field, value } = RetrySupplierInput.parse(input),
+          r = read(id)
+        if (
+          r.revision !== revision ||
+          r.status !== "draft" ||
+          r.retryOf === undefined ||
+          r.snapshot
+        )
+          throw new AppError(
+            409,
+            "STALE_OR_LOCKED",
+            "Reload the current correction.",
+          )
+        const valid = {
+          tin: /^[A-Z]{1,2}\d{6,14}$/,
+          brn: /^\d{12}$/,
+          msic: /^\d{5}$/,
+        }
+        if (
+          !valid[field].test(value) ||
+          (field === "tin" && value === "EI00000000010")
+        )
+          throw new AppError(
+            422,
+            "INVALID_SUPPLIER_FIELD",
+            "Check the supplier identifier format.",
+          )
+        r.retrySupplier = { ...r.retrySupplier, [field]: value }
+        r.revision++
+        r.updatedAt = now.toISOString()
+        write(r)
+        db.prepare(
+          "UPDATE buyer_requests SET state='revoked' WHERE draftId=? AND state='pending' AND expiresAt>?",
+        ).run(id, now.toISOString())
+        return r
+      }),
+    attempts: (id: string) => {
+      read(id)
+      return Attempts.parse(
+        db
+          .prepare(
+            "SELECT revision,json_extract(body,'$.snapshot') AS snap FROM rejected_revisions WHERE draftId=? ORDER BY revision DESC",
+          )
+          .all(id)
+          .map((r) => {
+            const s = SubmissionSnapshot.parse(JSON.parse(String(r.snap)))
+            return {
+              revision: r.revision,
+              submittedAt: s.submittedAt,
+              validatedAt: s.validatedAt,
+              submissionUID: s.submissionUID,
+              uuid: s.uuid,
+              reason: s.mockReason,
+            }
+          }),
+      )
+    },
+    reopenRejected: (id: string, revision: number, now = new Date()) =>
+      tx(() => {
+        const r = read(id)
+        if (r.revision !== revision)
+          throw new AppError(
+            409,
+            "STALE_REVISION",
+            "Reload the latest invoice.",
+          )
+        if (r.status !== "invalid" || !r.snapshot)
+          throw new AppError(
+            409,
+            "NOT_REJECTED",
+            "Only a rejected invoice can be reopened.",
+          )
+        db.prepare(
+          "INSERT INTO rejected_revisions(draftId,revision,body) VALUES(?,?,?)",
+        ).run(id, revision, JSON.stringify(r))
+        const next = DraftRecord.parse({
+          ...r,
+          draft: r.snapshot.draft,
+          snapshot: undefined,
+          retryOf: revision,
+          status: "draft",
+          revision: revision + 1,
+          updatedAt: now.toISOString(),
+          route: assess(r.snapshot.draft, seller(), now, r.confirmed).route,
+        })
+        write(next)
+        return next
+      }),
     receive: (e: z.infer<typeof Envelope>, now = new Date()) =>
       tx(() => receive(e, now)),
     details: (uuid: string, now = new Date()) => {
@@ -196,7 +308,7 @@ export function mockOperations(
       tx(() => {
         mockOnly()
         const r = read(id),
-          profile = seller()
+          profile = invoiceSeller(r, seller())
         if (r.revision !== revision || r.status !== "draft" || r.snapshot)
           throw new AppError(
             409,
@@ -215,10 +327,30 @@ export function mockOperations(
           invoiceNo: r.invoiceNo,
           submittedAt: now.toISOString(),
         })
-        const receipt = receive(
-          { documents: [wrapUBL(buildUBL(snap), r.invoiceNo)] },
-          now,
-        )
+        const entry = wrapUBL(buildUBL(snap), r.invoiceNo)
+        if (r.retryOf !== undefined) {
+          const original = archived(id, r.retryOf).snapshot!
+          // A shared profile edit is not a correction made on this invoice.
+          // Compare the seller's explicit edits on the original profile as
+          // well as the exact payload that would actually be submitted.
+          const originalHash = original.documentHash ??
+            wrapUBL(buildUBL(original), original.invoiceNo).documentHash
+          const corrected = {
+            ...snap,
+            seller: { ...original.seller, ...r.retrySupplier },
+          }
+          if (
+            originalHash === entry.documentHash ||
+            originalHash === wrapUBL(buildUBL(corrected), r.invoiceNo).documentHash
+          )
+            throw new AppError(
+              409,
+              "UNCHANGED_RETRY",
+              "Correct the rejected invoice data before retrying.",
+            )
+        }
+        snap.documentHash = entry.documentHash
+        const receipt = receive({ documents: [entry] }, now)
         snap.submissionUID = receipt.submissionUID
         snap.uuid = receipt.acceptedDocuments[0]?.uuid
         snap.mockReason = receipt.rejectedDocuments[0]?.error.code

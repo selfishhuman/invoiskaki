@@ -8,6 +8,7 @@ import { LoadState, useShell } from "./shell"
 import { DraftCheck } from "./draft-check"
 import { copy } from "./copy"
 import { PdfPreview } from "./pdf-preview"
+import { AttemptTrail, reasonHint } from "./rejected-attempts"
 const amount = (v?: number) => (v === undefined ? "—" : formatRM(v))
 export function Review({ id }: { id: string }) {
   const r = useResource("drafts/" + encodeURIComponent(id), DraftRecord)
@@ -40,7 +41,13 @@ function Editor({ initial }: { initial: DraftRecord }) {
       ? "Dihantar · Menunggu semakan demo"
       : "Submitted · Awaiting simulator",
     valid: bm ? "Sah dalam simulasi" : "Mock valid",
-    invalid: bm ? "Tidak sah dalam simulasi" : "Mock invalid",
+    invalid: record.snapshot?.uuid
+      ? bm
+        ? "Tidak sah dalam simulasi"
+        : "Mock invalid"
+      : bm
+        ? "Ditolak semasa penerimaan simulator"
+        : "Rejected by simulator at receipt",
     cancelled: bm ? "Dibatalkan" : "Cancelled",
   }[record.status]
   useEffect(() => {
@@ -100,7 +107,18 @@ function Editor({ initial }: { initial: DraftRecord }) {
       })
       setRecord(await api("drafts/" + record.id, DraftRecord))
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : "ERROR")
+      const code = e instanceof Error ? e.message : "ERROR"
+      // A 422 at intake can already have a saved rejection. A lost response may also have succeeded.
+      try {
+        const fresh = await api("drafts/" + record.id, DraftRecord)
+        if (fresh.revision > record.revision) {
+          setRecord(fresh)
+          setName(fresh.draft.buyer.name ?? "")
+          setSubmitError(fresh.status === "draft" ? code : "")
+        } else setSubmitError(code)
+      } catch {
+        setSubmitError(code)
+      }
     } finally {
       sending.current = false
       load(false)
@@ -121,6 +139,28 @@ function Editor({ initial }: { initial: DraftRecord }) {
     },
     [name, busy, record, reviewing],
   )
+  async function reopen() {
+    if (sending.current || busy || record.status !== "invalid") return
+    sending.current = true
+    load(true)
+    setSubmitError("")
+    try {
+      const next = await api(
+        "drafts/" + record.id + "/retry",
+        DraftRecord,
+        "POST",
+        { revision: record.revision },
+      )
+      setRecord(next)
+      setName(next.draft.buyer.name ?? "")
+      notify(undefined)
+    } catch {
+      setSubmitError("REOPEN")
+    } finally {
+      sending.current = false
+      load(false)
+    }
+  }
   async function save() {
     load(true)
     notify(undefined)
@@ -163,15 +203,24 @@ function Editor({ initial }: { initial: DraftRecord }) {
       </p>
       {submitError && (
         <p className="notice" role="alert">
-          {submitError === "STATUS"
+          {submitError === "UNCHANGED_RETRY"
             ? bm
-              ? "Gagal menyemak status."
-              : "Could not check the simulator status."
-            : bm
-              ? "Tidak dapat mengesahkan penghantaran. Muat semula untuk menyemak status dan draf tersimpan."
-              : "Submission could not be confirmed. Reload to check the status and saved draft."}
+              ? "Data invois masih sama. Betulkan butiran yang ditolak sebelum mencuba semula."
+              : "The invoice data is unchanged. Correct the rejected details before retrying."
+            : submitError === "REOPEN"
+              ? bm
+                ? "Gagal membuka semakan. Muat semula invois semasa."
+                : "Could not open the correction. Reload the current invoice."
+              : submitError === "STATUS"
+                ? bm
+                  ? "Gagal menyemak status."
+                  : "Could not check the simulator status."
+                : bm
+                  ? "Tidak dapat mengesahkan penghantaran. Muat semula untuk menyemak status dan draf tersimpan."
+                  : "Submission could not be confirmed. Reload to check the status and saved draft."}
         </p>
       )}
+      {record.retryOf !== undefined && <AttemptTrail record={record} />}
       {locked ? (
         <section className="card" aria-live="polite">
           <h2>{title}</h2>
@@ -184,6 +233,12 @@ function Editor({ initial }: { initial: DraftRecord }) {
             <p>
               {bm ? "Rujukan simulasi" : "Simulator reference"} ·{" "}
               {record.snapshot.uuid}
+            </p>
+          )}
+          {record.status === "invalid" && record.snapshot?.submissionUID && (
+            <p>
+              {bm ? "Rujukan penghantaran" : "Submission reference"} ·{" "}
+              {record.snapshot.submissionUID}
             </p>
           )}
           {record.snapshot?.validatedAt && (
@@ -200,6 +255,24 @@ function Editor({ initial }: { initial: DraftRecord }) {
             <p>
               {bm ? "Sebab" : "Reason"} · {record.snapshot.mockReason}
             </p>
+          )}
+          {record.status === "invalid" && (
+            <>
+              <p>{reasonHint(record.snapshot?.mockReason, bm)}</p>
+              <p>
+                {bm
+                  ? "Buka semakan boleh edit dengan nombor invois yang sama. Keputusan asal dan PDF akan disimpan."
+                  : "Open an editable revision with the same invoice number. The original result and PDF will be kept."}
+              </p>
+              <button
+                type="button"
+                className="primary"
+                disabled={busy}
+                onClick={reopen}
+              >
+                {bm ? "Betulkan invois ditolak" : "Correct rejected invoice"}
+              </button>
+            </>
           )}
           {record.status === "submitted" && (
             <button
