@@ -6,6 +6,8 @@ We are demonstrating how Puan Aida turns an informal order into a checked invoic
 
 ## Your first task
 
+Use the [submission-day roadmap](hackathon-roadmap.md) for today's work, acceptance checks and upload buffer.
+
 | Teammate | Role | Start here |
 |---|---|---|
 | @selfishhuman | Sole developer and lead | A1, then the remaining app tickets. Review defects, integrate and merge. |
