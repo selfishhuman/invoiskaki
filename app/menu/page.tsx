@@ -51,7 +51,7 @@ export default function Menu() {
           )}
           {r.data?.map((item, index) => (
             <div className="row" key={item.draftId + index}>
-              <Link href={"/review/" + item.draftId}>{item.invoiceNo}</Link>
+              <Link className="request-history-link" href={"/review/" + item.draftId}>{item.invoiceNo}</Link>
               <span>
                 {bm
                   ? {

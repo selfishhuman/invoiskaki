@@ -8,6 +8,8 @@ A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask 
 
 ## Start here
 
+**Integrated rehearsal build.** Follow the [A3 runbook](docs/rehearsal.md) to run the three pitch journeys in English or BM. This candidate includes the B2 receipt editor and the buyer-language and mobile tap-target fixes.
+
 For the handwritten receipt, follow the [fixture 04 seller correction walkthrough](docs/seller-corrections.md). Compare the written RM265.00 against the calculated RM255.00, then explicitly confirm or cancel the correction.
 
 **D2 is ready for QA.** Follow the [simulator walkthrough and remaining features](docs/simulator-qa.md) to submit the RM890 lunch or complete the [buyer consent flow](docs/buyer-qa.md) on fixture 06 first. Both now go from Submitted to Mock valid in the local simulator. The [D3 PDF walkthrough](docs/pdf-qa.md) covers draft preview, frozen exports and manual sharing. See the [team roadmap](docs/hackathon-roadmap.md) for submission checkpoints.
