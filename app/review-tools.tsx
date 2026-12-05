@@ -1,6 +1,7 @@
 "use client"
 import { useEffect, useRef, useState } from "react"
 import { api } from "./client"
+import { OriginalReceipt } from "./original-receipt"
 import { LineItemEditor } from "./line-item-editor"
 import { useShell } from "./shell"
 import { DraftRecord, Field, type Issue, type Validation } from "@/lib/schemas"
@@ -240,21 +241,7 @@ export function ReviewTools({
       setWorking(false)
     }
   }
-  const originalReceipt = record.capture?.receipt04 && (
-    <details className="receipt-source">
-      <summary>
-        {t("View original demo receipt", "Lihat resit demo asal")}
-      </summary>
-      <img
-        src={"/api/drafts/" + record.id + "/receipt"}
-        loading="lazy"
-        alt={t(
-          "Receipt showing 3 trays at RM45, 2 trays at RM60 and a handwritten total of RM265.",
-          "Resit menunjukkan 3 dulang pada RM45, 2 dulang pada RM60 dan jumlah bertulis RM265.",
-        )}
-      />
-    </details>
-  )
+  const originalReceipt = <OriginalReceipt record={record} bm={lang==="ms"}/>
   return (
     <section className="seller-corrections">
       {originalReceipt}

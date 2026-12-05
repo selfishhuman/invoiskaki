@@ -1,3 +1,4 @@
+import { ReceiptMime, type ReceiptFile } from "./receipt"
 import { randomUUID } from "node:crypto"
 import { mkdirSync } from "node:fs"
 import path from "node:path"
@@ -63,6 +64,7 @@ export function withStore<T>(
     db.exec(`PRAGMA busy_timeout=5000;
       CREATE TABLE IF NOT EXISTS seller (id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS drafts (id TEXT PRIMARY KEY, number TEXT UNIQUE NOT NULL, body TEXT NOT NULL);
+      CREATE TABLE IF NOT EXISTS receipt_sources (draftId TEXT PRIMARY KEY, mime TEXT NOT NULL, original BLOB NOT NULL);
       CREATE TABLE IF NOT EXISTS sequences (year TEXT PRIMARY KEY, n INTEGER NOT NULL);`)
     db.exec(buyerTable)
     db.exec(mockTables)
@@ -216,7 +218,12 @@ function operations(db: DatabaseSync) {
           })
         })
     },
-    create(input: CreateDraft, now = new Date()) {
+    originalReceipt(id:string):ReceiptFile | undefined {
+      const row=db.prepare("SELECT mime,original FROM receipt_sources WHERE draftId=?").get(id)
+      if(!row || !(row.original instanceof Uint8Array)) return
+      return {mime:ReceiptMime.parse(row.mime),bytes:row.original}
+    },
+    create(input: CreateDraft, now = new Date(), source?:ReceiptFile) {
       const captured = CreateDraft.parse(input)
       const stamp = now.toISOString()
       const year = new Intl.DateTimeFormat("en-GB", {
@@ -242,7 +249,8 @@ function operations(db: DatabaseSync) {
             total: captured.derivedFields.includes("totals.total")
               ? undefined
               : captured.draft.totals.total,
-            receipt04: isDeepStrictEqual(captured.draft, receipt04),
+            receipt04: !source && isDeepStrictEqual(captured.draft, receipt04),
+            ...(source ? {receiptMime:source.mime} : {}),
           },
           derivedFields,
           route: routeFor(draft, profile),
@@ -255,6 +263,7 @@ function operations(db: DatabaseSync) {
           invoiceNo,
           JSON.stringify(record),
         )
+        if(source) db.prepare("INSERT INTO receipt_sources VALUES(?,?,?)").run(record.id,source.mime,source.bytes)
         return record
       })
     },

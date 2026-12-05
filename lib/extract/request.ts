@@ -1,3 +1,5 @@
+import { PDFDocument } from "pdf-lib"
+import { ReceiptMime, type ReceiptFile } from "../receipt"
 import { AppError } from "../errors"
 import { ExtractInput } from "../schemas"
 import { liveEnabled } from "./provider"
@@ -6,7 +8,6 @@ import { extractAudio } from "./audio"
 import { replay } from "./cache"
 import {
   IMAGE_BYTES,
-  IMAGE_TYPES,
   JSON_BYTES,
   MULTIPART_BYTES,
   TEXT_BYTES,
@@ -16,7 +17,7 @@ const large = () =>
   new AppError(
     413,
     "INPUT_TOO_LARGE",
-    "Use up to 64 KiB of text or a 4 MiB image.",
+    "Use up to 64 KiB of text or a 4 MiB file.",
   )
 const invalid = () =>
   new AppError(
@@ -48,11 +49,18 @@ async function bounded(req: Request, limit: number) {
   return Buffer.concat(chunks, size)
 }
 
-export async function extractRequest(req: Request) {
+export async function extractReceipt(req:Request) {
+  let source: ReceiptFile | undefined
+  const result=await extractRequest(req, file=>{source=file})
+  if (!source) throw invalid()
+  return {result,source}
+}
+export async function extractRequest(req: Request, retain?: (file:ReceiptFile)=>void) {
   const allowLive =
     req.headers.get("x-invoiskaki-live") === "1" && liveEnabled()
   const contentType = req.headers.get("content-type") ?? ""
   const type = contentType.split(";")[0].trim().toLowerCase()
+  if(retain && type!=="multipart/form-data") throw invalid()
   if (type === "application/json") {
     const bytes = await bounded(req, JSON_BYTES)
     let data: unknown
@@ -79,7 +87,7 @@ export async function extractRequest(req: Request) {
     throw new AppError(
       415,
       "UNSUPPORTED_MEDIA",
-      "Send JSON or a multipart PNG or JPEG image.",
+      "Send JSON or a supported receipt or audio upload.",
     )
   const bytes = await bounded(req, MULTIPART_BYTES)
   let form: FormData
@@ -97,24 +105,32 @@ export async function extractRequest(req: Request) {
   if (typeof file === "string" || file.size === 0) throw invalid()
   if (file.size > IMAGE_BYTES) throw large()
   if (parts[0][0] === "audio") {
+    if(retain) throw invalid()
     if (!allowLive)
       throw new AppError(503, "AI_UNAVAILABLE", "Voice needs live mode.")
     return extractAudio(file)
   }
-  if (!IMAGE_TYPES.includes(file.type))
-    throw new AppError(415, "UNSUPPORTED_MEDIA", "Choose a PNG or JPEG image.")
-  const image = new Uint8Array(await file.arrayBuffer())
-  try {
-    return await replay({ kind: "image", bytes: image })
-  } catch (e) {
-    if (!(e instanceof AppError && e.code === "CACHE_MISS" && allowLive))
-      throw e
-  }
+  const mime=ReceiptMime.safeParse(file.type)
+  if (!mime.success) throw new AppError(415,"UNSUPPORTED_MEDIA","Choose a PNG, JPEG or PDF receipt.")
+  const image=new Uint8Array(await file.arrayBuffer())
+  const pdf=mime.data==="application/pdf"
   const png = Buffer.from(image.subarray(0, 8)).equals(
     Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
   )
   const jpeg = image[0] === 255 && image[1] === 216 && image[2] === 255
-  if (!(file.type === "image/png" ? png : jpeg))
+  if (pdf) {
+    try {
+      if (!Buffer.from(image.subarray(0,5)).equals(Buffer.from("%PDF-"))) throw invalid()
+      const doc=await PDFDocument.load(image,{updateMetadata:false})
+      if(doc.getPageCount()<1 || doc.getPageCount()>10) throw invalid()
+    } catch {throw new AppError(415,"BAD_PDF","Choose an unlocked PDF receipt with 1–10 pages.")}
+  } else if (!(mime.data === "image/png" ? png : jpeg))
     throw new AppError(415, "UNSUPPORTED_MEDIA", "Image type mismatch.")
-  return extractLive({ kind: "photo", mime: file.type, bytes: image })
+  retain?.({mime:mime.data,bytes:image})
+  try {
+    return await replay({kind:pdf?"pdf":"image",bytes:image})
+  } catch(e) {
+    if (!(e instanceof AppError && e.code==="CACHE_MISS" && allowLive)) throw e
+  }
+  return extractLive({ kind:"photo",mime:mime.data,bytes:image })
 }

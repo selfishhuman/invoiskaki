@@ -16,11 +16,11 @@ Use Node 24. Run `npm ci`, `npm run build`, then `npm start`. Open http://127.0.
 
 | Screens | Present in this QA build | Differences and remaining work |
 |---|---|---|
-| 1–2, Opening and Home | Branded capture landing, sample orders, pasted text, receipt photos, uploaded voice, overview, needs-action navigation and queue shortcut | No separate Begin screen, aggregate submitted-RM dashboard, direct WhatsApp sync, in-app voice recording or arbitrary document/PDF scan. |
+| 1–2, Opening and Home | Branded capture landing, sample orders, pasted text, receipt photos, uploaded voice, overview, needs-action navigation and queue shortcut | No separate Begin screen, aggregate submitted-RM dashboard, direct WhatsApp sync, in-app voice recording or arbitrary document processing. Receipt PDF upload is supported. |
 | 3, Invoices | Search, status filters, consolidated batch filter, original order references, rejection review/retry | Cancellation, duplication and credit/debit notes remain deferred. No official verification QR. |
 | 4, Rules | Bilingual guide, deterministic demo rules, regime comparison and source links | No automatic legal phase, restricted-sector classification, split-bill detection or filing-deadline assurance. |
 | 5–6, Menu and queue | Buyer link history/consent, server cache state, English/BM, monthly eligible sales by day, per-order selection, one simulator document, batch history and PDF | Daily sales come from captured orders. No standalone daily-total entry, statutory deadline reminders or Chinese translation. |
-| 7–9, Review states | Missing both company IDs or only the TIN, buyer consent, editable values, confidence checks, local submission and frozen result | Reopening original media is limited to the bundled receipt. Raw live uploads are not retained. Buyer identifiers, seller authentication and production compliance are not verified by this demo. |
+| 7–9, Review states | Missing both company IDs or only the TIN, buyer consent, editable values, confidence checks, local submission and frozen result | Sellers can reopen new PNG, JPEG and PDF receipt uploads. Historical live media, voice notes and transcripts cannot be reopened. Buyer identifiers, seller authentication and production compliance are not verified by this demo. |
 | 10, PDF | Demo-marked A4 preview/share/download, simulated IDs and frozen submitted values | Unsigned MYR zero-tax simulation only. No official stamps, signatures, government submission or verification URLs. |
 
 Physical iPhone testing is assigned to QA. A public seller URL is outside this build.

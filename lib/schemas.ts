@@ -1,3 +1,4 @@
+import { ReceiptMime } from "./receipt"
 import { z } from "zod"
 
 const text = z.string().trim().max(500)
@@ -141,7 +142,7 @@ export const DraftRecord = z.strictObject({
     .partial()
     .optional(),
   capture: z
-    .strictObject({ total: sen.optional(), receipt04: z.boolean() })
+    .strictObject({ total: sen.optional(), receipt04: z.boolean(), receiptMime: ReceiptMime.optional() })
     .optional(),
 })
 export const CreateDraft = z.strictObject({

@@ -51,6 +51,7 @@ export async function post(
   }
 }
 type Part =
+  | { type: "input_file"; filename: string; file_data: string }
   | { type: "input_text"; text: string }
   | { type: "input_image"; image_url: string; detail: "high" }
 const envelope = z.object({

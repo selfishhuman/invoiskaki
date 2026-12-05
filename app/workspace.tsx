@@ -31,7 +31,7 @@ export function Workspace() {
   const live = useLive()
   const camera = useRef<HTMLInputElement>(null)
   const [message, setMessage] = useState<
-    "error" | "miss" | "large" | "unsupported" | "aiError" | "noOrder" | "limit"
+    "error" | "miss" | "large" | "unsupported" | "aiError" | "noOrder" | "limit" | "badPdf"
   >()
   async function capture(snap?: File) {
     load(true)
@@ -51,6 +51,12 @@ export function Workspace() {
         form.set(!snap && mode === "voice" ? "audio" : "image", f)
         input = form
       }
+      if(input instanceof FormData && input.has("image")){
+        const record=await api("receipt-capture",DraftRecord,"POST",input,undefined,live)
+        scroll.current=0
+        router.push("/review/"+record.id)
+        return
+      }
       const draft = await api(
         "extract",
         ExtractResult,
@@ -65,7 +71,7 @@ export function Workspace() {
     } catch (e) {
       const code = e instanceof Error ? e.message : ""
       setMessage(
-        code === "AI_UNAVAILABLE"
+        code === "BAD_PDF" ? "badPdf" : code === "AI_UNAVAILABLE"
           ? "aiError"
           : code === "AI_LIMIT"
             ? "limit"
@@ -95,6 +101,7 @@ export function Workspace() {
             : "Paste a WhatsApp message or choose a receipt or voice note. Creating a draft sends new inputs to OpenAI. Only use material you may share."
           : t.hint}
       </p>
+      <p className="notice">{bm ? "Resit JPG, PNG atau PDF disimpan bersama draf pada pelayan demo untuk semakan penjual." : "Uploaded JPG, PNG and PDF receipts are saved with the draft on this demo server for seller review."}</p>
       <div className="columns">
         <section className="card capture">
           <h2>{bm ? "Baca pesanan" : "Capture an order"}</h2>
@@ -211,7 +218,7 @@ export function Workspace() {
                 accept={
                   mode === "voice"
                     ? ".ogg,.opus,.m4a,.mp4,.webm,.wav,.mp3"
-                    : "image/png,image/jpeg"
+                    : "image/png,image/jpeg,application/pdf,.pdf"
                 }
                 disabled={busy}
                 onChange={(e) => setImage(e.target.files?.[0])}

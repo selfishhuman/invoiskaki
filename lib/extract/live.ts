@@ -174,7 +174,9 @@ export function toDraft(
 }
 export async function extractLive(input: Input, signal = deadline()) {
   const content =
-    input.kind === "photo"
+    input.kind === "photo" && input.mime === "application/pdf"
+      ? [{type:"input_file" as const, filename:"receipt.pdf",file_data:"data:application/pdf;base64,"+Buffer.from(input.bytes).toString("base64")}]
+      : input.kind === "photo"
       ? [
           {
             type: "input_image" as const,

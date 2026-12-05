@@ -28,7 +28,7 @@ Done when a phone can create 01, find 06 by amount or name, reopen the correct r
 ## B2 · Review, request and submit
 Branch `b/b2-review` · After B1, integrate A2, C1/C2 and D1–D3
 
-Build the spec's editable review, issue focus, confirmations, collapsed source and lines, sticky state actions, request history and PDF modal. Wire extraction, validation, fixes, buyer sharing, polling, submission and download. Preserve unsaved edits and ignore stale responses. Handle 409, 422, unavailable cache and share fallback.
+Build the spec's editable review, issue focus, confirmations, collapsed source and lines, sticky state actions, request history and PDF modal. Wire extraction, validation, fixes, buyer sharing, polling, submission and download. Preserve unsaved edits and ignore stale responses. Show the original receipt in seller review and in the field correction dialog for new photo/PDF captures. Handle 409, 422, unavailable cache and share fallback.
 
 Done when a buyer reply refreshes 06 without retyping its BRN, a stale or blocked draft cannot submit, pending differs from valid and a mock PDF downloads. Check both languages and real phone if available.
 

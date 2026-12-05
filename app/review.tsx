@@ -7,6 +7,7 @@ import { api, useResource } from "./client"
 import { LoadState, useShell } from "./shell"
 import { DraftCheck } from "./draft-check"
 import { copy } from "./copy"
+import { OriginalReceipt } from "./original-receipt"
 import { PdfPreview } from "./pdf-preview"
 import { AttemptTrail, reasonHint } from "./rejected-attempts"
 const amount = (v?: number) => (v === undefined ? "—" : formatRM(v))
@@ -18,7 +19,7 @@ export function Review({ id }: { id: string }) {
       <Link href="/invoices" className="back" scroll={false}>
         ← {bm ? "Semua invois" : "All invoices"}
       </Link>
-      {r.data?.batchId ? <section className="card"><h1>{r.data.invoiceNo}</h1><p>{bm ? "Pesanan ini termasuk dalam invois penyatuan." : "This order is included in a consolidated invoice."}</p><Link href={"/review/"+r.data.batchId}>{bm ? "Lihat kelompok" : "View batch"} →</Link></section> : r.data ? <Editor key={id} initial={r.data} /> : <LoadState {...r} />}
+      {r.data?.batchId ? <section className="card"><h1>{r.data.invoiceNo}</h1><OriginalReceipt record={r.data} bm={bm}/><p>{bm ? "Pesanan ini termasuk dalam invois penyatuan." : "This order is included in a consolidated invoice."}</p><Link href={"/review/"+r.data.batchId}>{bm ? "Lihat kelompok" : "View batch"} →</Link></section> : r.data ? <Editor key={id} initial={r.data} /> : <LoadState {...r} />}
     </section>
   )
 }
@@ -221,6 +222,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
                   : "Submission could not be confirmed. Reload to check the status and saved draft."}
         </p>
       )}
+      {locked && <OriginalReceipt record={record} bm={bm}/>}
       {record.retryOf !== undefined && <AttemptTrail record={record} />}
       {locked ? (
         <section className="card" aria-live="polite">

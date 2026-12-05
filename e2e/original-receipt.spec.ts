@@ -1,0 +1,45 @@
+import {test,expect} from "@playwright/test"
+import {readFile} from "node:fs/promises"
+import {createHash} from "node:crypto"
+const digest=(b:Buffer)=>createHash("sha256").update(b).digest("hex")
+for(const kind of ["png","pdf"] as const){
+ test("original "+kind+" receipt survives seller correction, reopening and buyer gateway isolation",async({page,request})=>{
+  const path="fixtures/"+(kind==="png"?"04-handwritten-receipt.png":"04-receipt.pdf")
+  await page.goto("/")
+  await page.getByRole("button",{name:"Receipt file"}).click()
+  await page.getByLabel("Choose a PNG, JPEG or PDF receipt").setInputFiles(path)
+  await page.getByRole("button",{name:"Create draft"}).click()
+  const original=page.getByText("View original receipt",{exact:true})
+  await expect(original).toBeVisible()
+  const route=page.url(), id=route.split("/").pop(), url="/api/drafts/"+id+"/receipt"
+  await original.click()
+  if(kind==="pdf"){
+    const frame=page.frameLocator("iframe[title='Original receipt PDF']")
+    await expect(frame.getByRole("status")).toHaveText("Page 1 / 1")
+    expect(await frame.locator("canvas").evaluate(c=>(c as HTMLCanvasElement).width)).toBeGreaterThan(100)
+  }else await expect(page.getByAltText("Original uploaded receipt")).toBeVisible()
+  const raw=await request.get(url)
+  expect(raw.status()).toBe(200)
+  expect(raw.headers()["cache-control"]).toContain("no-store")
+  expect(digest(await raw.body())).toBe(digest(await readFile(path)))
+  expect((await request.get("http://127.0.0.1:3146"+url)).status()).toBe(404)
+  await page.getByRole("button",{name:"Check captured value · Line 2 · Quantity"}).click()
+  const dialog=page.getByRole("dialog")
+  await dialog.getByText("View original receipt").click()
+  if(kind==="pdf") await expect(dialog.locator("iframe")).toBeVisible()
+  else await expect(dialog.getByAltText("Original uploaded receipt")).toBeVisible()
+  await dialog.getByRole("button",{name:"Confirm change"}).click()
+  await expect(dialog).not.toBeVisible()
+  await page.getByRole("button",{name:"Review amounts"}).click()
+  await page.getByRole("dialog").getByRole("button",{name:"Confirm RM255.00"}).click()
+  await expect(dialog).not.toBeVisible()
+  await page.reload()
+  await page.getByRole("button",{name:"BM",exact:true}).click()
+  await page.getByText("Lihat resit asal",{exact:true}).click()
+  await expect(page.getByRole("link",{name:"Muat turun resit asal"})).toBeVisible()
+  const saved=await (await request.get("/api/drafts/"+id)).json()
+  expect(saved.draft.totals.total).toBe(25500)
+  expect(saved.confirmed["lines.1.qty"]).toBe(2)
+  expect(digest(await (await request.get(url)).body())).toBe(digest(await readFile(path)))
+ })
+}

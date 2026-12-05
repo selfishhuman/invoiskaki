@@ -6,14 +6,14 @@ import { fixtures } from "../fixtures"
 import { ExtractResult } from "../schemas"
 
 type Input =
-  { kind: "text"; text: string } | { kind: "image"; bytes: Uint8Array }
+  { kind: "text"; text: string } | { kind: "image" | "pdf"; bytes: Uint8Array }
 export function cacheKey(input: Input): string {
   const hash = createHash("sha256")
   if (input.kind === "text")
     hash
       .update("text:")
       .update(input.text.replace(/\r\n?/g, "\n").trim(), "utf8")
-  else hash.update("image:").update(input.bytes)
+  else hash.update(input.kind+":").update(input.bytes)
   return hash.digest("hex").slice(0, 32)
 }
 async function buildIndex() {
@@ -39,12 +39,14 @@ async function buildIndex() {
       }),
     )
   }
+  const pdfKey=cacheKey({kind:"pdf",bytes:await readFile(path.join(process.cwd(),"fixtures","04-receipt.pdf"))})
+  byKey.set(pdfKey,byKey.get(byId.get("04-handwritten-receipt")!)!)
   return { byKey, byId }
 }
 type ExtractResultType = ReturnType<typeof ExtractResult.parse>
 let index: ReturnType<typeof buildIndex> | undefined
 export async function replay(input: Input | { kind: "fixture"; id: string }) {
-  // Cache only bundled synthetic inputs. Never index or retain user uploads.
+  // Cache only bundled synthetic inputs. Never add private uploads to the shared replay cache.
   index ??= buildIndex().catch((error) => {
     index = undefined
     throw error
