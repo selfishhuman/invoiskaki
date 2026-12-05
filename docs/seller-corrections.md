@@ -16,8 +16,3 @@ Start a **fresh fixture 04** from Home and open its saved review. Expand **View 
 4. Repeat in BM. To check competing edits, open the draft twice, start reviewing the amount in the first window, and save a change in the second. The first window must ask you to reload before applying a correction. Neither the newer edit nor the written total may be silently overwritten.
 
 The source total is recorded when new drafts are created. Older drafts can still be corrected, but the UI does not reconstruct original receipt evidence it never stored. Submitted invoices remain locked. For rejected invoices, see the [retry walkthrough](rejected-retry.md). Physical-device rehearsal remains outstanding.
-## Add or remove a missed or duplicate item
-
-In seller review, choose **Add item** and enter the source description. Only enter quantity, unit, price or discount when known. Choose **Save item**. Use **Remove item**, select the numbered line and choose **Confirm removal** to remove a duplicate. **Cancel** leaves the draft unchanged. A revision conflict requires reloading the current invoice.
-
-On fixture 06, add two cups at RM2.50 each. The saved RM12,400.00 stays in place until **Review amounts → Confirm RM12,405.00**. Request the missing TIN after the correction, complete buyer consent, then submit to the simulator and download the PDF. An old buyer link closes on a saved edit. The locked result cannot be edited.

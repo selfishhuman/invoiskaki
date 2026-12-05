@@ -31,14 +31,6 @@ Keep both processes running. Create a **fresh** link after setting the address. 
 
 ## QA evidence
 
-### Retest the language and mobile link fixes
-
-Use the branch `fix/qa-buyer-language-touch-targets` with Node 24. In your own clone run `git fetch origin`, `git switch --detach origin/fix/qa-buyer-language-touch-targets`, `npm ci`, `npm run build` and `npm start`. Open the seller app on localhost. For a second phone, follow the buyer gateway instructions above.
-
-1. **StickBide** — At 390 px, open fixture 06 in English and choose **Ask buyer**. Switch to BM and back. The preview and share sheet should match the selected language and ask only for the TIN. Cancel the share sheet without sending. Check **Menu → Buyer requests**. The invoice link and header home link should each have at least a 44 × 44 px tap area and open with Enter.
-2. **azurekso42** — On fixture 02, create a request in BM and switch to English. The same link and expiry should remain, the message should ask for TIN and BRN, and the original link should still accept one consented reply. Check history for a single completed request.
-3. **GlennLeeWenHan** — Review the English and BM wording for the pitch. Use a redacted screenshot if a wording change is needed. Never include an active link.
-
 | Owner | Check | Expected |
 |---|---|---|
 | StickBide | 06 on two clients, phone layout, keyboard, English and BM, copy/share fallback | One TIN input and explicit consent. Ready state on the seller, receipt on the buyer. |

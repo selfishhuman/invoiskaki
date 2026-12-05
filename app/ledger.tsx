@@ -1,50 +1,64 @@
 "use client"
 import Link from "next/link"
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect } from "react"
 import { z } from "zod"
-import { DraftRecord, RequestHistory, Summary } from "@/lib/schemas"
-import { PdfPreview } from "./pdf-preview"
+import { RequestHistory, Summary } from "@/lib/schemas"
 import { formatRM } from "@/lib/money"
-import { counts, searchLedger } from "@/lib/ledger"
+import { counts, searchLedger, type Filter } from "@/lib/ledger"
 import { useResource } from "./client"
 import { useShell, LoadState } from "./shell"
 const list = z.array(Summary)
-export function HomeCounts() {
-  const { bm, epoch, setQuery, setFilter, setSelectedInvoiceId, scroll, ledgerListScroll } = useShell()
+export function HomeCounts({ onCapture }: { onCapture: (trigger: HTMLButtonElement) => void }) {
+  const { bm, epoch, setQuery, setFilter, scroll } = useShell()
   const rows = useResource("drafts", list, epoch)
   const history = useResource("requests", RequestHistory, epoch)
-  const pending = history.data?.filter(request => request.state === "pending")
   const c = rows.data && counts(rows.data)
-  const draftCount = rows.data && searchLedger(rows.data, "", "draft").length
-  function openLedger(filter: "action" | "draft") {
+  const pending = history.data?.filter((request) => request.state === "pending").length
+  const draftCount = rows.data?.filter((row) => row.status === "draft" && !row.batchId).length
+  const validTotal = rows.data?.reduce((total, row) => row.status === "valid" ? total + (row.total ?? 0) : total, 0)
+  function openLedger(filter: Filter) {
     setFilter(filter)
     setQuery("")
-    setSelectedInvoiceId("")
     scroll.current = 0
-    ledgerListScroll.current = 0
   }
   return (
-    <section className="home-actions" aria-labelledby="home-heading">
-      <h1 id="home-heading">{bm ? "Ringkasan invois" : "Invoice overview"}</h1>
-      {c && <small>{bm ? "Dicipta hari ini" : "Created today"} · {c.today}</small>}
-      <div className="home-tiles">
-        <Link href="/invoices" onClick={() => openLedger("action")}>
-          <strong>{c?.action ?? "—"}</strong>{bm ? "Perlu tindakan" : "Needs action"} ↗
+    <section className="home-dashboard" aria-label={bm ? "Ringkasan invois" : "Invoice overview"}>
+      <h1 className="sr-only">{bm ? "Utama" : "Home"}</h1>
+      <div className="home-metrics">
+        <Link href="/invoices" onClick={() => openLedger("valid")}>
+          <strong>{validTotal === undefined ? "—" : formatRM(validTotal)}</strong>
+          <span>{bm ? "Sah dalam simulasi" : "Mock valid"}</span>
+          {c && <span>{bm ? "Dicipta hari ini" : "Created today"} · {c.today}</span>}
         </Link>
-        <Link href="/invoices" onClick={() => openLedger("draft")}>
-          <strong>{draftCount ?? "—"}</strong>{bm ? "Lihat & edit draf" : "View & Edit Drafts"} ↗
+        <Link href="/invoices" onClick={() => openLedger("action")}>
+          <strong>{c?.action ?? "—"}</strong>
+          <span>{bm ? "Perlu tindakan" : "Needs action"}</span>
         </Link>
       </div>
-      {!rows.data && <LoadState {...rows}/>}
-      <details className="pending-orders">
-        <summary>{bm ? "Permintaan pembeli menunggu" : "Pending buyer requests"} · {pending?.length ?? "—"}</summary>
-        {!pending ? <LoadState {...history}/> : pending.length === 0
-          ? <p>{bm ? "Tiada permintaan menunggu." : "No pending buyer requests."}</p>
-          : pending.map(request => <Link key={request.requestId} href={"/review/" + request.draftId}>
-            {request.invoiceNo} · {request.fields.map(field => field === "buyer.tin" ? "TIN" : "BRN").join(" + ")} →
-          </Link>)}
-      </details>
-      <a className="primary home-capture" href="#capture-order">{bm ? "＋ Rakam pesanan baharu" : "＋ Capture a new order"}</a>
+      {!rows.data && <LoadState {...rows} />}
+      <div className="home-shortcuts">
+        <button type="button" className="primary" aria-haspopup="dialog" onClick={(event) => onCapture(event.currentTarget)}>
+          {bm ? "+ Invois baharu daripada mesej atau resit" : "+ New invoice from chat or receipt"}
+        </button>
+        <Link className="secondary" href="/invoices" onClick={() => openLedger("draft")}>
+          {bm ? "Lihat dan edit draf" : "View & edit drafts"}{draftCount === undefined ? "" : " · " + draftCount}
+        </Link>
+      </div>
+      <section className="home-status">
+        <h2>{bm ? "Status semakan LHDN" : "LHDN checks and workflows"}</h2>
+        <Link className="workflow red" href="/menu#buyer-requests">
+          <span><strong>{bm ? "Pautan TIN pembeli" : "Buyer TIN request links"}</strong><small>{pending === undefined ? "—" : bm ? pending + " menunggu" : pending + " pending"}</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+        <Link className="workflow amber" href="/consolidation">
+          <span><strong>{bm ? "Penyatuan bulanan" : "Monthly consolidation"}</strong><small>{bm ? "Lihat jualan yang layak" : "View eligible sales"}</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+        <Link className="workflow green" href="/rules">
+          <span><strong>{bm ? "Panduan LHDN" : "LHDN rules"}</strong><small>{bm ? "Semakan invois demo" : "Demo invoice checks"}</small></span>
+          <span aria-hidden="true">›</span>
+        </Link>
+      </section>
     </section>
   )
 }
@@ -78,74 +92,21 @@ const reasons = {
   TAX_TYPE_MISMATCH: ["Check the tax type", "Semak jenis cukai"],
   INVALID_CODE: ["Check the reference code", "Semak kod rujukan"],
 }
-function InvoiceSummary({ id, onOpen }: { id: string; onOpen: () => void }) {
-  const { bm } = useShell()
-  const r = useResource("drafts/" + encodeURIComponent(id), DraftRecord)
-  const [items, showItems] = useState(false)
-  const [lineIndex, setLineIndex] = useState(0)
-  if (!r.data) return <LoadState {...r}/>
-  const record = r.data, { buyer, totals, lines } = record.draft
-  const money = (n?: number) => n === undefined ? "—" : formatRM(n)
-  return <article className="invoice-summary">
-    <div className="selected-heading"><small>{record.invoiceNo} · {new Intl.DateTimeFormat(bm ? "ms-MY" : "en-MY", {dateStyle:"medium",timeZone:"Asia/Kuala_Lumpur"}).format(new Date(record.updatedAt))}</small>
-      <h2>{buyer.name || (bm ? "Pembeli tanpa nama" : "Unnamed buyer")}</h2>
-      <span>{bm ? "Jumlah perlu dibayar" : "Total payable"}</span><strong className="big-total">{money(totals.total)}</strong>
-    </div>
-    <div className="summary-switch" role="group" aria-label={bm ? "Paparan invois" : "Invoice view"}>
-      <button aria-pressed={!items} onClick={() => showItems(false)}>{bm ? "Butiran" : "Details"}</button>
-      <button aria-pressed={items} onClick={() => showItems(true)}>{bm ? "Item pesanan" : "Line items"} · {lines.length}</button>
-    </div>
-    {!items ? <dl className="selected-fields">
-      <div><dt>TIN</dt><dd>{buyer.tin || "—"}</dd></div><div><dt>BRN</dt><dd>{buyer.brn || "—"}</dd></div>
-      <div><dt>{bm ? "Subjumlah" : "Subtotal"}</dt><dd>{money(totals.subtotal)}</dd></div><div><dt>{bm ? "Cukai" : "Tax"}</dt><dd>{money(totals.tax)}</dd></div>
-    </dl> : <div className="selected-item">
-      {lines[lineIndex] && <><strong>{lines[lineIndex].description}</strong><small>{lines[lineIndex].qty ?? "—"} × {money(lines[lineIndex].unitPrice)}</small></>}
-      {lines.length > 1 && <div className="item-pages"><button aria-label={bm ? "Item sebelumnya" : "Previous item"} disabled={!lineIndex} onClick={()=>setLineIndex(lineIndex-1)}>←</button><span>{lineIndex+1} / {lines.length}</span><button aria-label={bm ? "Item seterusnya" : "Next item"} disabled={lineIndex+1===lines.length} onClick={()=>setLineIndex(lineIndex+1)}>→</button></div>}
-    </div>}
-    <div className="selected-actions"><PdfPreview id={id} bm={bm} valid={record.status === "valid"} disabled={false}/>
-    <Link
-      href={"/review/" + id}
-      className="primary review-link"
-      onNavigate={onOpen}
-    >{bm ? "Buka invois" : "Open invoice"} →</Link></div>
-  </article>
-}
 export function Ledger() {
-  const { lang, bm, query, setQuery, filter, setFilter, epoch, scroll, ledgerListScroll, selectedInvoiceId, setSelectedInvoiceId } =
+  const { lang, bm, query, setQuery, filter, setFilter, epoch, scroll } =
     useShell()
   const r = useResource("drafts", list, epoch)
-  const [desktop, setDesktop] = useState(false)
-  const restored = useRef(false)
-  const listPane = useRef<HTMLDivElement>(null)
-  useLayoutEffect(() => {
-    // The loading state and the single-column layout have different heights.
-    if (!r.data || restored.current || desktop !== matchMedia("(min-width: 900px)").matches) return
-    restored.current = true
-    if (desktop && listPane.current) listPane.current.scrollTop = ledgerListScroll.current
-    window.scrollTo({ top: scroll.current, behavior: "instant" })
-  }, [r.data, desktop, scroll, ledgerListScroll])
   useEffect(() => {
-    const mq = matchMedia("(min-width: 900px)")
-    const update = () => setDesktop(mq.matches)
-    update()
-    mq.addEventListener("change", update)
-    return () => mq.removeEventListener("change", update)
-  }, [])
+    if (r.data) {
+      window.scrollTo(0, scroll.current)
+    }
+  }, [r.data, scroll])
   const rows = r.data && searchLedger(r.data, query, filter)
-  const current = rows?.find(row => row.id === selectedInvoiceId) ?? rows?.[0]
   return (
     <>
-      <div className="eyebrow">{bm ? "RUANG PENJUAL" : "SELLER WORKSPACE"}</div>
-      <h1>{bm ? "Invois" : "Invoices"}</h1>
-      <p>
-        {bm
-          ? "Cari pesanan tersimpan dan sambung semakan."
-          : "Find a saved order and pick up your review."}
-      </p>
-      <div className={desktop ? "ledger-workspace split" : "ledger-workspace"}>
       <section className="card ledger">
         <label>
-          {bm ? "Cari invois" : "Search invoices"}
+          <span className="sr-only">{bm ? "Cari invois" : "Search invoices"}</span>
           <input
             type="search"
             value={query}
@@ -180,6 +141,7 @@ export function Ledger() {
             </button>
           ))}
         </div>
+        <h1>{bm ? "Invois" : "Invoices"}</h1>
         {!rows ? (
           <LoadState {...r} />
         ) : (
@@ -188,7 +150,6 @@ export function Ledger() {
               {rows.length}{" "}
               {bm ? "invois" : rows.length === 1 ? "invoice" : "invoices"}
             </small>
-            <div ref={listPane} className="ledger-results" role="region" aria-label={bm ? "Senarai invois" : "Invoice list"} tabIndex={desktop ? 0 : undefined}>
             {rows.length === 0 && (
               <p className="empty">
                 {!r.data?.length
@@ -229,18 +190,10 @@ export function Ledger() {
               const i = bm ? 1 : 0
               return (
                 <Link
-                  className="invoice-row"
+                  className={"invoice-row " + (row.isBatch ? "batch" : state)}
                   key={row.id}
                   href={"/review/" + row.id}
-                  aria-current={desktop && current?.id === row.id ? "true" : undefined}
-                  onClick={(event) => {
-                    if (desktop && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) {
-                      event.preventDefault()
-                      setSelectedInvoiceId(row.id)
-                    }
-                  }}
-                  onNavigate={() => {
-                    setSelectedInvoiceId(row.id)
+                  onClick={() => {
                     scroll.current = window.scrollY
                   }}
                 >
@@ -266,7 +219,7 @@ export function Ledger() {
                     {type[i]} · {route[i]}
                   </small>
                   <span className={"pill " + state}>{row.batchId ? (bm?"Termasuk dalam kelompok":"Included in batch") : labels[state][i]}</span>{" "}
-                  <span>
+                  <span className="ledger-reason">
                     {row.reason
                       ? reasons[row.reason][i]
                       : (row.mockRef ??
@@ -277,18 +230,9 @@ export function Ledger() {
                 </Link>
               )
             })}
-            </div>
           </>
         )}
       </section>
-      {desktop && <section className="ledger-detail" aria-label={bm ? "Invois terpilih" : "Selected invoice"} key={current?.id ?? "empty"}>
-        {current ? <InvoiceSummary id={current.id} onOpen={() => {
-          setSelectedInvoiceId(current.id)
-          ledgerListScroll.current = listPane.current?.scrollTop ?? 0
-          scroll.current = window.scrollY
-        }}/> : rows && <p>{bm ? "Pilih invois daripada senarai untuk melihat butirannya." : "Select an invoice from the list to see its details."}</p>}
-      </section>}
-      </div>
     </>
   )
 }

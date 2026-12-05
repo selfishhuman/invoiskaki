@@ -1,62 +1,106 @@
-import {expect,it,beforeEach,afterEach,vi} from "vitest"
-import {mkdtempSync,rmSync} from "node:fs"
-import {tmpdir} from "node:os"
-import {join} from "node:path"
-import {withStore} from "@/lib/store"
-import {fixtures} from "@/lib/fixtures"
-import {BatchSelection} from "@/lib/batch"
-import {buildUBL,wrapUBL} from "@/lib/mock/ubl"
-import {examine} from "@/lib/mock/verify"
-let dir:string
-const now=new Date("2026-12-05T04:00:00Z"), later=new Date(+now+4000)
-beforeEach(()=>{dir=mkdtempSync(join(tmpdir(),"ik-batch-"));vi.stubEnv("INVOISKAKI_DATA_DIR",dir)})
-afterEach(()=>{vi.unstubAllEnvs();rmSync(dir,{recursive:true,force:true})})
-async function create(n=5,stamp=now){const f=(await fixtures())[n-1];return withStore(s=>s.create({draft:f.draft,derivedFields:f.derivedFields},stamp))}
-const order=(r:{id:string;revision:number})=>({id:r.id,revision:r.revision})
-it("creates exactly one frozen simulator document and locks its source sales without leaking their buyer names",async()=>{
- const a=await create(), b=await create();await create(1)
- const input={month:"2026-12",orders:[order(a),order(b)]}
- withStore(s=>{
-  expect(s.queue(now).orders).toHaveLength(2)
-  const r=s.submitBatch(input,now)
-  expect(r.status).toBe("submitted"); expect(r.draft.totals.total).toBe(120000);expect(r.batch?.orders.map(m=>m.invoiceNo)).toEqual([a.invoiceNo,b.invoiceNo])
-  expect(r.draft.lines).toHaveLength(2)
-  const doc=wrapUBL(buildUBL(r.snapshot!),r.invoiceNo)
-  expect(examine(doc,now)).toEqual({result:"PARTY_IDENTITY"})
-  expect(examine(doc,now,true)).toEqual({result:null})
-  expect(Buffer.from(doc.document,"base64").toString()).not.toContain(a.draft.buyer.name)
-  expect(s.queue(now).orders).toHaveLength(0);expect(()=>s.submitBatch(input,now)).toThrow()
-  const locked=s.get(a.id,now)
-  expect(()=>s.update(a.id,{revision:locked.revision,draft:a.draft,confirmed:{}},now)).toThrow()
-  expect(()=>s.submit(a.id,locked.revision,now)).toThrow()
-  expect(s.get(r.id,later).status).toBe("valid")
-  expect(s.list(later).filter(r=>r.isBatch)).toHaveLength(1)
- });expect(withStore(s=>s.queue(later).orders)).toEqual([])
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { mkdtempSync, rmSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { MonthlyBatchInput } from "@/lib/batch"
+import { fixtures } from "@/lib/fixtures"
+import { buildUBL, wrapUBL } from "@/lib/mock/ubl"
+import { examine } from "@/lib/mock/verify"
+import { DraftRecord } from "@/lib/schemas"
+import { withStore } from "@/lib/store"
+
+let dir: string
+const now = new Date("2026-12-05T04:00:00Z")
+const later = new Date(+now + 4000)
+const day = "2026-12-05"
+const yesterday = "2026-12-04"
+const meal = { name: "Lunch set", quantity: 2, unitPrice: 1250 }
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "ik-batch-"))
+  vi.stubEnv("INVOISKAKI_DATA_DIR", dir)
 })
-it("revalidates all members atomically including month, revision, current regime and unresolved checks",async()=>{
- const a=await create(),b=await create(3),business=await create(1),old=await create(5,new Date("2026-11-30T15:59:00Z"))
- const dirty=await create()
- withStore(s=>{
-  s.update(dirty.id,{revision:1,draft:{...dirty.draft,confidence:{"lines.0.qty":0.4}},confirmed:{}},now)
-  s.patchSeller({regime:"relaxation"}); expect(s.queue(now).orders.map(r=>r.id)).toContain(b.id)
-  s.patchSeller({regime:"full"})
-  for(const bad of [order(b),order(business),order(old),order(s.get(dirty.id,now)),{id:a.id,revision:7}])
-   expect(()=>s.submitBatch({month:"2026-12",orders:[order(a),bad]},now)).toThrow()
-  expect(BatchSelection.safeParse({month:"2026-12",orders:[order(a),order(a)]}).success).toBe(false)
-  expect(s.queue(now).orders.map(r=>r.id)).toEqual(expect.arrayContaining([a.id,old.id]))
-  expect(s.list(now).some(r=>r.isBatch)).toBe(false)
- })
+afterEach(() => {
+  vi.unstubAllEnvs()
+  rmSync(dir, { recursive: true, force: true })
 })
-it("keeps rejected batch history and releases its sources to retry after correction",async()=>{
- const a=await create()
- withStore(s=>{
-  const good=s.seller().tin;s.patchSeller({tin:"invalid"})
-  const r=s.submitBatch({month:"2026-12",orders:[order(a)]},now)
-  expect(s.get(r.id,later).status).toBe("invalid")
-  expect(s.get(r.id,later).snapshot?.mockReason).toBe("PARTY_IDENTITY")
-  expect(()=>s.reopenRejected(r.id,s.get(r.id,later).revision,later)).toThrow()
-  s.patchSeller({tin:good});const source=s.queue(later).orders[0]
-  const next=s.submitBatch({month:"2026-12",orders:[order(source)]},later)
-  expect(next.id).not.toBe(r.id);expect(s.get(next.id,new Date(+later+4000)).status).toBe("valid")
- })
+
+it("requires every saved day and closes the month after one batch, leaving invoice drafts separate", async () => {
+  const samples = await fixtures()
+  withStore((store) => {
+    const individual = store.create({ draft: samples[0].draft, derivedFields: [] }, now)
+    const consolidationDraft = store.create({ draft: samples[4].draft, derivedFields: [] }, now)
+    expect(store.queue(now).days).toEqual([])
+    const first = store.saveDailySale({ date: day, revision: 0, items: [meal] }, now)
+    expect(first.total).toBe(2500)
+    const edited = store.saveDailySale({ date: day, revision: first.revision, items: [{ ...meal, quantity: 2.5 }] }, now)
+    expect(edited.total).toBe(3125)
+    const earlier = store.saveDailySale({ date: yesterday, revision: 0, items: [{ ...meal, quantity: 1 }] }, now)
+    const input = { days: [{ date: edited.date, revision: edited.revision }, { date: earlier.date, revision: earlier.revision }] }
+    expect(() => store.submitBatch({ days: [input.days[0]] }, now)).toThrow("The monthly sales changed")
+    expect(store.list(now).some((row) => row.isBatch)).toBe(false)
+    const batch = store.submitBatch(input, now)
+    expect(batch.status).toBe("submitted")
+    expect(batch.draft.lines).toHaveLength(2)
+    expect(batch.draft.totals.total).toBe(4375)
+    expect(batch.batch).toEqual({ month: "2026-12", days: [
+      { date: day, revision: edited.revision, total: 3125 },
+      { date: yesterday, revision: earlier.revision, total: 1250 },
+    ] })
+    const doc = wrapUBL(buildUBL(batch.snapshot!), batch.invoiceNo)
+    expect(examine(doc, now)).toEqual({ result: "PARTY_IDENTITY" })
+    expect(examine(doc, now, true)).toEqual({ result: null })
+    expect(store.queue(now).days.every((sale) => sale.batchId === batch.id)).toBe(true)
+    expect(() => store.submitBatch(input, now)).toThrow("already has a consolidated invoice")
+    expect(() => store.saveDailySale({ date: "2026-12-03", revision: 0, items: [meal] }, now)).toThrow("already has a consolidated invoice")
+    expect(() => store.saveDailySale({ date: day, revision: edited.revision + 1, items: [meal] }, now)).toThrow()
+    expect(store.get(individual.id, now).batchId).toBeUndefined()
+    expect(store.get(consolidationDraft.id, now).batchId).toBeUndefined()
+    expect(store.get(batch.id, later).status).toBe("valid")
+    expect(store.list(later).filter((row) => row.isBatch)).toHaveLength(1)
+    const nextMonth = new Date("2026-12-31T16:00:00Z")
+    const january = store.saveDailySale({ date: "2027-01-01", revision: 0, items: [meal] }, nextMonth)
+    expect(store.submitBatch({ days: [{ date: january.date, revision: january.revision }] }, nextMonth).status).toBe("submitted")
+    expect(DraftRecord.safeParse({ ...batch, batch: { month: "2026-12", orders: [
+      { id: individual.id, invoiceNo: individual.invoiceNo, day, revision: 1, total: 4375 },
+    ] } }).success).toBe(true)
+  })
+})
+
+it("uses the Kuala Lumpur month boundary and rejects future, stale, duplicate and invoice-based selections", () => {
+  const lastMonth = new Date("2026-11-30T15:59:00Z")
+  withStore((store) => {
+    const past = store.saveDailySale({ date: "2026-11-30", revision: 0, items: [meal] }, lastMonth)
+    const first = store.saveDailySale({ date: day, revision: 0, items: [meal] }, now)
+    const selection = { date: first.date, revision: first.revision }
+    const edited = store.saveDailySale({ date: day, revision: first.revision, items: [meal, meal] }, now)
+    expect(store.queue(new Date("2026-11-30T16:00:00Z"))).toEqual({ today: "2026-12-01", days: [] })
+    expect(store.queue(now).days.map((sale) => sale.date)).toEqual([day])
+    expect(() => store.saveDailySale({ date: "2026-12-06", revision: 0, items: [meal] }, now)).toThrow()
+    expect(() => store.saveDailySale({ date: day, revision: first.revision, items: [meal] }, now)).toThrow()
+    expect(() => store.submitBatch({ days: [selection] }, now)).toThrow()
+    expect(() => store.submitBatch({ days: [{ date: day, revision: edited.revision }, { date: past.date, revision: past.revision }] }, now)).toThrow()
+    expect(MonthlyBatchInput.safeParse({ days: [selection, selection] }).success).toBe(false)
+    expect(MonthlyBatchInput.safeParse({ month: "2026-12", orders: [{ id: "invoice", revision: 1 }] }).success).toBe(false)
+    expect(store.queue(now).days[0].batchId).toBeUndefined()
+    expect(store.list(now).some((row) => row.isBatch)).toBe(false)
+  })
+})
+
+it("retains a rejected batch and releases its daily sales for a fresh submission", () => {
+  withStore((store) => {
+    const first = store.saveDailySale({ date: day, revision: 0, items: [meal] }, now)
+    const tin = store.seller().tin
+    store.patchSeller({ tin: "invalid" })
+    const rejected = store.submitBatch({ days: [{ date: day, revision: first.revision }] }, now)
+    expect(store.get(rejected.id, later).status).toBe("invalid")
+    expect(store.get(rejected.id, later).snapshot?.mockReason).toBe("PARTY_IDENTITY")
+    const released = store.queue(later).days[0]
+    expect(released.batchId).toBeUndefined()
+    expect(released.revision).toBe(first.revision + 2)
+    store.patchSeller({ tin })
+    const next = store.submitBatch({ days: [{ date: released.date, revision: released.revision }] }, later)
+    expect(next.id).not.toBe(rejected.id)
+    expect(store.get(next.id, new Date(+later + 4000)).status).toBe("valid")
+  })
 })

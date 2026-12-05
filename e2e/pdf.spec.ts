@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { openCapture, pasteFixture } from "./capture"
 import { PDFDocument } from "pdf-lib"
 import { readFile } from "node:fs/promises"
 test("390px seller previews, closes and downloads the valid invoice in BM", async ({
@@ -11,6 +12,8 @@ test("390px seller previews, closes and downloads the valid invoice in BM", asyn
     }),
   )
   await page.goto("/")
+  await openCapture(page)
+  await pasteFixture(page)
   await page.getByRole("button", { name: /Create draft/ }).click()
   const btn = page.getByRole("button", { name: "Preview saved PDF" })
   await btn.click()
@@ -38,6 +41,6 @@ test("390px seller previews, closes and downloads the valid invoice in BM", asyn
   expect(download.suggestedFilename()).toMatch(/-valid-ms-demo\.pdf$/)
   const pdf = await PDFDocument.load(await readFile((await download.path())!))
   expect(pdf.getPageCount()).toBeGreaterThanOrEqual(1)
-  await dialog.getByRole("button", { name: "Tutup pratonton" }).click()
+  await dialog.getByRole("button", { name: "Tutup", exact: true }).click()
   await expect(dialog).toHaveCount(0)
 })

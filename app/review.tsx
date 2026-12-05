@@ -4,10 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { DraftRecord, SubmissionStatus } from "@/lib/schemas"
 import { formatRM } from "@/lib/money"
 import { api, useResource } from "./client"
-import { LoadState, useShell } from "./shell"
+import { LanguagePicker, LoadState, useShell } from "./shell"
 import { DraftCheck } from "./draft-check"
 import { copy } from "./copy"
-import { OriginalReceipt } from "./original-receipt"
 import { PdfPreview } from "./pdf-preview"
 import { AttemptTrail, reasonHint } from "./rejected-attempts"
 const amount = (v?: number) => (v === undefined ? "—" : formatRM(v))
@@ -16,20 +15,33 @@ export function Review({ id }: { id: string }) {
   const { bm } = useShell()
   return (
     <section className="detail">
-      <Link href="/invoices" className="back" scroll={false}>
-        ← {bm ? "Semua invois" : "All invoices"}
-      </Link>
-      {r.data?.batchId ? <section className="card"><h1>{r.data.invoiceNo}</h1><OriginalReceipt record={r.data} bm={bm}/><p>{bm ? "Pesanan ini termasuk dalam invois penyatuan." : "This order is included in a consolidated invoice."}</p><Link href={"/review/"+r.data.batchId}>{bm ? "Lihat kelompok" : "View batch"} →</Link></section> : r.data ? <Editor key={id} initial={r.data} /> : <LoadState {...r} />}
+      {!r.data ? <><ReviewBack bm={bm} /><LoadState {...r} /></> : r.data.batchId ? (
+        <section className="card">
+          <ReviewBack bm={bm} />
+          <h1>{r.data.invoiceNo}</h1>
+          <p>{bm ? "Pesanan ini termasuk dalam invois penyatuan." : "This order is included in a consolidated invoice."}</p>
+          <Link href={"/review/" + r.data.batchId}>{bm ? "Lihat kelompok" : "View batch"} →</Link>
+        </section>
+      ) : <Editor key={id} initial={r.data} />}
     </section>
   )
 }
+
+function ReviewBack({ bm }: { bm: boolean }) {
+  return (
+    <Link href="/invoices" className="back review-back" scroll={false}>
+      <span aria-hidden="true">←</span>
+      <span className="sr-only">{bm ? "Semua invois" : "All invoices"}</span>
+    </Link>
+  )
+}
+
 function Editor({ initial }: { initial: DraftRecord }) {
   const { lang, bm } = useShell(),
     t = copy[lang]
   const [record, setRecord] = useState(initial),
-    [name, setName] = useState(initial.draft.buyer.name ?? ""),
     [busy, load] = useState(false),
-    [message, notify] = useState<"stale" | "savedOk" | "error">()
+    [message, notify] = useState<"savedOk">()
   const d = record.draft
   const locked = record.status !== "draft"
   const [reviewing, setReviewing] = useState(false)
@@ -91,14 +103,7 @@ function Editor({ initial }: { initial: DraftRecord }) {
     }
   }, [record.id, record.status, attempt])
   async function submit() {
-    if (
-      locked ||
-      busy ||
-      reviewing ||
-      sending.current ||
-      name !== (d.buyer.name ?? "")
-    )
-      return
+    if (locked || busy || reviewing || sending.current) return
     sending.current = true
     load(true)
     setSubmitError("")
@@ -114,7 +119,6 @@ function Editor({ initial }: { initial: DraftRecord }) {
         const fresh = await api("drafts/" + record.id, DraftRecord)
         if (fresh.revision > record.revision) {
           setRecord(fresh)
-          setName(fresh.draft.buyer.name ?? "")
           setSubmitError(fresh.status === "draft" ? code : "")
         } else setSubmitError(code)
       } catch {
@@ -128,17 +132,10 @@ function Editor({ initial }: { initial: DraftRecord }) {
   const onFresh = useCallback(
     (next: DraftRecord) => {
       // Leave the seller's unsaved edit and its base revision intact for conflict handling.
-      if (
-        busy ||
-        reviewing ||
-        name !== (record.draft.buyer.name ?? "") ||
-        next.revision <= record.revision
-      )
-        return
+      if (busy || reviewing || next.revision <= record.revision) return
       setRecord(next)
-      setName(next.draft.buyer.name ?? "")
     },
-    [name, busy, record, reviewing],
+    [busy, record, reviewing],
   )
   async function reopen() {
     if (sending.current || busy || record.status !== "invalid") return
@@ -153,7 +150,6 @@ function Editor({ initial }: { initial: DraftRecord }) {
         { revision: record.revision },
       )
       setRecord(next)
-      setName(next.draft.buyer.name ?? "")
       notify(undefined)
     } catch {
       setSubmitError("REOPEN")
@@ -162,43 +158,80 @@ function Editor({ initial }: { initial: DraftRecord }) {
       load(false)
     }
   }
-  async function save() {
-    load(true)
-    notify(undefined)
-    try {
-      const next = await api("drafts/" + record.id, DraftRecord, "PUT", {
-        revision: record.revision,
-        draft: { ...d, buyer: { ...d.buyer, name } },
-        confirmed: record.confirmed,
-      })
-      setRecord(next)
-      setName(next.draft.buyer.name ?? "")
-      notify("savedOk")
-    } catch (e) {
-      notify(
-        e instanceof Error && e.message === "STALE_REVISION"
-          ? "stale"
-          : "error",
-      )
-    } finally {
-      load(false)
-    }
-  }
+  const buyer = d.buyer
+  const address = buyer.address
+  const details = (
+    <div className="review-summary">
+      <section className="card buyer-profile">
+        <div className="field-caption">{bm ? "Profil pembeli" : "Buyer profile"}</div>
+        <h2>{buyer.name || t.unknown}</h2>
+        <p>{buyer.type === "business" ? (bm ? "Perniagaan" : "Business") : buyer.type === "individual" ? (bm ? "Individu" : "Individual") : (bm ? "Jenis pembeli belum dikenal pasti" : "Unknown buyer type")}</p>
+        <dl>
+          {(buyer.type === "business" || buyer.brn) && <div><dt>BRN</dt><dd>{buyer.brn || <span className="missing-value">{bm ? "Tiada" : "Missing"}</span>}</dd></div>}
+          {(buyer.type === "business" || buyer.tin) && <div><dt>TIN</dt><dd>{buyer.tin || <span className="missing-value">{bm ? "Tiada" : "Missing"}</span>}</dd></div>}
+          {buyer.idNo && <div><dt>{bm ? "ID pembeli" : "Buyer ID"}</dt><dd>{buyer.idNo}</dd></div>}
+        </dl>
+        {(buyer.email || buyer.phone) && <p className="buyer-contact">{[buyer.email, buyer.phone].filter(Boolean).join(" · ")}</p>}
+        {address && <p className="buyer-contact">{[address.line1, address.line2, [address.postcode, address.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")}</p>}
+      </section>
+      <section className="card review-payable">
+        <div className="payable-total"><strong>{t.total}</strong><strong>{amount(d.totals.total)}</strong></div>
+        {record.derivedFields.includes("totals.total") && <small>{t.calculated}</small>}
+        <details>
+          <summary>{bm ? "Lihat item dan sumber asal" : "View line items & original source"}</summary>
+          {d.lines.map((line, i) => (
+            <div className="row" key={i}><span>{line.description}</span><span>{line.qty ?? "—"} × {amount(line.unitPrice)}</span></div>
+          ))}
+          <div className="row"><span>{bm ? "Cukai" : "Tax"}</span><span>{amount(d.totals.tax)}</span></div>
+          {record.capture?.receipt04 && (
+            <img className="review-source" src={"/api/drafts/" + record.id + "/receipt"} alt={bm ? "Resit tulisan tangan asal" : "Original handwritten receipt"} loading="lazy" />
+          )}
+        </details>
+      </section>
+    </div>
+  )
   return (
     <>
-      <div className="eyebrow">{bm ? "02 / SEMAK" : "02 / CHECK"}</div>
-      <div className="review-heading"><div>
-      <h1 className="doc-route-key">{record.invoiceNo}</h1>
-      <div className="review-buyer">{d.buyer.name || t.unknown}</div>
+      <div className="review-heading">
+        <ReviewBack bm={bm} />
+        <h1>{record.invoiceNo}</h1>
+        <PdfPreview
+          id={record.id}
+          bm={bm}
+          valid={record.status === "valid"}
+          disabled={busy || reviewing}
+          compact
+        />
       </div>
-      <PdfPreview
-        id={record.id}
-        bm={bm}
-        valid={record.status === "valid"}
-        disabled={busy || name !== (d.buyer.name ?? "")}
-      />
-      </div>
-      {record.batch && <section className="card"><h2>{bm?"Invois penyatuan":"Consolidated invoice"}</h2><p>{record.batch.month} · {record.batch.orders.length} {bm?"pesanan":"orders"} · {amount(record.draft.totals.total)}</p><details><summary>{bm?"Pesanan terpilih":"Selected orders"}</summary>{record.batch.orders.map(m=><p key={m.id}><Link href={"/review/"+m.id}>{m.invoiceNo}</Link> · {amount(m.total)}</p>)}</details><Link href="/consolidation">{bm?"Senarai penyatuan":"Consolidation queue"} →</Link></section>}
+      <div className="review-language"><LanguagePicker /></div>
+      {record.batch && (
+        <section className="card consolidated-review">
+          <h2>{bm ? "Invois penyatuan" : "Consolidated invoice"}</h2>
+          <p>{record.batch.month} · {amount(d.totals.total)}</p>
+          {"days" in record.batch ? (
+            <details>
+              <summary>{bm ? "Tarikh jualan bulanan" : "Monthly sales dates"}</summary>
+              {record.batch.days.map((sale) => (
+                <p key={sale.date}>
+                  {new Intl.DateTimeFormat(bm ? "ms-MY" : "en-MY", { dateStyle: "medium", timeZone: "Asia/Kuala_Lumpur" }).format(new Date(sale.date + "T12:00:00+08:00"))}
+                  {" · "}{amount(sale.total)}
+                </p>
+              ))}
+            </details>
+          ) : (
+            <details>
+              <summary>{bm ? "Pesanan terpilih" : "Selected orders"}</summary>
+              {record.batch.orders.map((member) => (
+                <p key={member.id}>
+                  <Link href={"/review/" + member.id}>{member.invoiceNo}</Link> · {amount(member.total)}
+                </p>
+              ))}
+            </details>
+          )}
+
+          <Link className="back" href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</Link>
+        </section>
+      )}
       <p className="record-meta">
         {title} ·{" "}
         {new Intl.DateTimeFormat(bm ? "ms-MY" : "en-MY", {
@@ -226,14 +259,9 @@ function Editor({ initial }: { initial: DraftRecord }) {
                   : "Submission could not be confirmed. Reload to check the status and saved draft."}
         </p>
       )}
-      {locked && <OriginalReceipt record={record} bm={bm}/>}
       {record.retryOf !== undefined && <AttemptTrail record={record} />}
-      <div className="review-summary-strip">
-        <div><small>{bm ? "Jumlah perlu dibayar" : "Total payable"}</small><strong>{amount(d.totals.total)}</strong></div>
-        <a href="#review-checks">{locked ? (bm ? "Lihat status" : "View status") : (bm ? "Lihat semakan draf" : "View draft checks")} ↓</a>
-      </div>
-      <div className="review-columns">
-      <div className="review-checks" id="review-checks" tabIndex={-1}>
+      {locked && details}
+      {message && <p className="notice" role="status">{t[message]}</p>}
       {locked ? (
         <section className="card" aria-live="polite">
           <h2>{title}</h2>
@@ -305,72 +333,17 @@ function Editor({ initial }: { initial: DraftRecord }) {
           lang={lang}
           onFresh={onFresh}
           submit={submit}
-          canSubmit={!busy && !reviewing && name === (d.buyer.name ?? "")}
+          canSubmit={!busy && !reviewing}
           onReviewBusy={setReviewing}
           onReviewed={(next) => {
             setRecord(next)
-            setName(next.draft.buyer.name ?? "")
             notify("savedOk")
             setSubmitError("")
           }}
-        />
+        >
+          {details}
+        </DraftCheck>
       )}
-      </div>
-      <div className="review-document">
-      {record.capture?.receipt04 && !record.capture?.receiptMime && <figure className="review-receipt"><figcaption>{bm ? "Resit asal" : "Original receipt"}</figcaption><img src={"/api/drafts/" + encodeURIComponent(record.id) + "/receipt"} alt={bm ? "Resit tulisan tangan" : "Handwritten order receipt"}/></figure>}
-      <form
-        className="card"
-        onSubmit={(e) => {
-          e.preventDefault()
-          void save()
-        }}
-      >
-        <header className="document-heading"><span>{bm ? "Butiran invois" : "Invoice details"}</span><strong>{record.invoiceNo}</strong></header>
-        <label>
-          {t.buyer}
-          <input
-            value={name}
-            maxLength={500}
-            disabled={busy || locked}
-            onChange={(e) => {
-              setName(e.target.value)
-              notify(undefined)
-            }}
-          />
-        </label>
-        {message && (
-          <p className="notice" role="status">
-            {t[message]}
-          </p>
-        )}
-        <h2>{t.lines}</h2>
-        {d.lines.map((l, i) => (
-          <div className="row" key={i}>
-            <span>{l.description}</span>
-            <span>
-              {l.qty ?? "—"} × {amount(l.unitPrice)}
-            </span>
-          </div>
-        ))}
-        <div className="row total">
-          <strong>{t.total}</strong>
-          <strong>{amount(d.totals.total)}</strong>
-        </div>
-        {record.derivedFields.includes("totals.total") && (
-          <small>{t.calculated}</small>
-        )}
-        {!locked && <p>{t.note}</p>}
-        {!locked && (
-          <button
-            className="primary"
-            disabled={busy || name === (d.buyer.name ?? "")}
-          >
-            {busy ? t.wait : t.save}
-          </button>
-        )}
-      </form>
-      </div>
-      </div>
     </>
   )
 }

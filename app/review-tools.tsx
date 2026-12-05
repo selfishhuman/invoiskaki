@@ -1,8 +1,6 @@
 "use client"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { api } from "./client"
-import { OriginalReceipt } from "./original-receipt"
-import { LineItemEditor } from "./line-item-editor"
 import { useShell } from "./shell"
 import { DraftRecord, Field, type Issue, type Validation } from "@/lib/schemas"
 import { fixLabel } from "@/lib/explain"
@@ -40,6 +38,7 @@ export function ReviewTools({
   enabled,
   onBusy,
   onSaved,
+  renderActions,
 }: {
   record: DraftRecord
   result: Validation
@@ -47,6 +46,7 @@ export function ReviewTools({
   enabled: boolean
   onBusy: (v: boolean) => void
   onSaved: (r: DraftRecord) => void
+  renderActions: (edit: ReactNode) => ReactNode
 }) {
   const t = (en: string, ms: string) => (lang === "ms" ? ms : en),
     d = record.draft
@@ -241,8 +241,23 @@ export function ReviewTools({
       setWorking(false)
     }
   }
-  const originalReceipt = <OriginalReceipt record={record} bm={lang==="ms"}/>
+  const originalReceipt = record.capture?.receipt04 && (
+    <details className="receipt-source">
+      <summary>
+        {t("View original demo receipt", "Lihat resit demo asal")}
+      </summary>
+      <img
+        src={"/api/drafts/" + record.id + "/receipt"}
+        loading="lazy"
+        alt={t(
+          "Receipt showing 3 trays at RM45, 2 trays at RM60 and a handwritten total of RM265.",
+          "Resit menunjukkan 3 dulang pada RM45, 2 dulang pada RM60 dan jumlah bertulis RM265.",
+        )}
+      />
+    </details>
+  )
   return (
+    <>
     <section className="seller-corrections">
       {originalReceipt}
       {mismatch && target !== undefined && typeof current === "number" && (
@@ -321,16 +336,17 @@ export function ReviewTools({
             </button>
           )
         })}
-      <div className="invoice-edit-actions">
-        <button
-          type="button"
-          disabled={!enabled}
-          onClick={() => start({ kind: "edit", field: "buyer.type" })}
-        >
-          {t("Edit invoice details", "Edit butiran invois")}
-        </button>
-        <LineItemEditor {...{record,lang,enabled,onBusy,onSaved}} />
-      </div>
+    </section>
+    {renderActions(
+      <button
+        className="secondary"
+        type="button"
+        disabled={!enabled}
+        onClick={() => start({ kind: "edit", field: "buyer.type" })}
+      >
+        {t("Edit invoice details", "Edit butiran invois")}
+      </button>
+    )}
       {mode && (
         <dialog
           ref={dialog}
@@ -493,6 +509,6 @@ export function ReviewTools({
           </div>
         </dialog>
       )}
-    </section>
+    </>
   )
 }

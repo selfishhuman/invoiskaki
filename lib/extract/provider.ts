@@ -18,23 +18,20 @@ export function deadline() {
     Number.isFinite(ms) ? Math.max(1000, Math.min(60000, ms)) : 25000,
   )
 }
-export async function post(
-  path: "responses" | "audio/transcriptions",
-  body: string | FormData,
+async function post(
+  body: string,
   signal: AbortSignal,
 ) {
   if (!liveEnabled()) throw unavailableAI()
   try {
-    const res = await fetch("https://api.openai.com/v1/" + path, {
+    const res = await fetch("https://api.openai.com/v1/responses", {
       method: "POST",
       redirect: "error",
       cache: "no-store",
       signal,
       headers: {
         Authorization: "Bearer " + process.env.OPENAI_API_KEY,
-        ...(typeof body === "string"
-          ? { "Content-Type": "application/json" }
-          : {}),
+        "Content-Type": "application/json",
       },
       body,
     })
@@ -51,7 +48,6 @@ export async function post(
   }
 }
 type Part =
-  | { type: "input_file"; filename: string; file_data: string }
   | { type: "input_text"; text: string }
   | { type: "input_image"; image_url: string; detail: "high" }
 const envelope = z.object({
@@ -74,7 +70,6 @@ export async function structured<T extends z.ZodType>(
 ) {
   const { $schema: _dialect, ...format } = z.toJSONSchema(schema)
   const response = await post(
-    "responses",
     JSON.stringify({
       model: process.env.OPENAI_CAPTURE_MODEL || "gpt-4.1-mini",
       store: false,

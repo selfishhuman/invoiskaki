@@ -8,11 +8,7 @@ A mobile web demo for Malaysian sellers. Capture an order, check the draft, ask 
 
 ## Start here
 
-Build and rehearse from `main`. See [Glenn’s showcase and Q&A](docs/showcase.md) and the [UI branch handoff](docs/team.md#ui-work-from-main).
-
-[Live WhatsApp text, receipt photos and voice notes](docs/live-capture.md) are available in this development checkout. All six offline samples remain available.
-
-**Integrated rehearsal build.** Follow the [A3 runbook](docs/rehearsal.md) for the three pitch journeys in English or BM. This build includes the B2 receipt editor, buyer-language and mobile tap-target fixes, and [rejected-invoice correction and retry](docs/rejected-retry.md).
+For rejected invoices, see the [correction, retry and original result walkthrough](docs/rejected-retry.md).
 
 For the handwritten receipt, follow the [fixture 04 seller correction walkthrough](docs/seller-corrections.md). Compare the written RM265.00 against the calculated RM255.00, then explicitly confirm or cancel the correction.
 
@@ -27,7 +23,7 @@ For the handwritten receipt, follow the [fixture 04 seller correction walkthroug
 
 | Teammate | Role | Start here |
 |---|---|---|
-| @selfishhuman | Technical lead and merge owner | A1, then the remaining app tickets. Review defects, integrate and merge. |
+| @selfishhuman | Sole developer and lead | A1, then the remaining app tickets. Review defects, integrate and merge. |
 | @StickBide | Mobile and usability QA | Q1. Test capture, seller screens, language, layout and sharing. |
 | @azurekso42 | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
 | @GlennLeeWenHan | Pitch and UI research | P1. Research UI patterns, recommend improvements and own the pitch, demo timing and Q&A. |

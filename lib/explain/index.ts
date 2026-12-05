@@ -1,4 +1,3 @@
-import { fieldName, missingInstruction } from "./fields"
 import { formatRM } from "../money"
 import type { DraftRecord, Issue, Validation } from "../schemas"
 
@@ -58,9 +57,7 @@ function wording(i: Issue): Pair {
         "Check the issue time. It must be within the past 72 hours in this demo.",
         "Semak masa invois. Dalam demo ini, masanya mestilah dalam tempoh 72 jam yang lalu.",
       ]
-    case "MISSING_REQUIRED_FIELD": {
-      const action = missingInstruction(i.field)
-      if (action) return action
+    case "MISSING_REQUIRED_FIELD":
       if (i.field === "buyer.brn")
         return [
           "Check the 12-digit business registration number.",
@@ -80,25 +77,16 @@ function wording(i: Issue): Pair {
         "Complete or check the indicated field.",
         "Lengkapkan atau semak medan yang ditunjukkan.",
       ]
-    }
     case "LOW_CONFIDENCE": {
       const s = i.params?.score
       const pct =
         typeof s === "number" && s >= 0 && s <= 1
           ? " (" + Number((s * 100).toFixed(6)) + "%)"
           : ""
-      const [en, ms] = fieldName(i.field)
-      const check: Pair =
-        i.field.endsWith(".qty")
-          ? ["Count the units in the original order. Correct the quantity if it differs, or confirm the match.", "Semak bilangan unit dalam pesanan asal. Betulkan kuantiti jika berbeza, atau sahkan jika sepadan."]
-          : i.field.endsWith(".unitPrice")
-            ? ["Compare this with the price for one unit. A line total can include several units. Correct or confirm the unit price.", "Bandingkan dengan harga bagi satu unit. Jumlah item mungkin meliputi beberapa unit. Betulkan atau sahkan harga seunit."]
-            : i.field === "totals.total"
-              ? ["Compare this with the final amount stated in the order or receipt. Correct or confirm the amount payable.", "Bandingkan dengan jumlah akhir pada pesanan atau resit. Betulkan atau sahkan jumlah yang perlu dibayar."]
-              : i.field.endsWith(".description")
-                ? ["Compare the item name with the original order. Correct the wording or confirm it matches.", "Bandingkan nama item dengan pesanan asal. Betulkan keterangannya atau sahkan jika sepadan."]
-                : ["Check this field against the original order. Correct the value or confirm it matches.", "Semak medan ini dengan pesanan asal. Betulkan nilainya atau sahkan jika sepadan."]
-      return [`${en}${pct}. ${check[0]}`, `${ms}${pct}. ${check[1]}`]
+      return [
+        `Check the captured value${pct} against the source and confirm it.`,
+        `Semak nilai yang dibaca${pct} dengan sumber asal dan sahkannya.`,
+      ]
     }
     case "USE_GENERAL_TIN":
       return [
@@ -170,16 +158,12 @@ export function buyerMessage(
   lang: Lang,
 ) {
   const total = amount(record.draft.totals.total)
-  let url: URL
-  try {
-    url = new URL(formUrl)
-  } catch {
-    return null
-  }
+  const url = URL.parse(formUrl)
   if (
     record.draft.buyer.type !== "business" ||
     !total ||
     !/^INV-\d{4}-\d{4,}$/.test(record.invoiceNo) ||
+    !url ||
     !["http:", "https:"].includes(url.protocol) ||
     url.username ||
     url.password ||

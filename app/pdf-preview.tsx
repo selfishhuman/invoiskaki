@@ -65,12 +65,14 @@ export function PdfPreview({
   disabled,
   valid,
   attempt,
+  compact = false,
 }: {
   id: string
   bm: boolean
   disabled: boolean
   valid: boolean
   attempt?: number
+  compact?: boolean
 }) {
   const dlg = useRef<HTMLDialogElement>(null),
     [open, setOpen] = useState(false),
@@ -151,7 +153,7 @@ export function PdfPreview({
     <>
       <button
         type="button"
-        className={valid ? "primary" : undefined}
+        className={compact ? "secondary pdf-trigger" : valid ? "primary" : "secondary"}
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
@@ -174,10 +176,11 @@ export function PdfPreview({
               {t("Invoice preview", "Pratonton invois")}
             </strong>
             <button
-              onClick={close}
-              aria-label={t("Close preview", "Tutup pratonton")}
+              onClick={share}
+              disabled={!data}
+              aria-label={t("Share invoice file", "Kongsi fail invois")}
             >
-              ×
+              <span aria-hidden="true">↥</span>
             </button>
           </div>
           {data ? (
@@ -196,6 +199,7 @@ export function PdfPreview({
                   )}
                 </p>
               )}
+              <button type="button" className="pdf-close" onClick={close}>{t("Close", "Tutup")}</button>
               <div className="pdf-scroll">
                 {data.preview.pages.map((ops, i) => (
                   <Sheet

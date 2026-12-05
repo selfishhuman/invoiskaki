@@ -1,5 +1,4 @@
 import { isDeepStrictEqual } from "node:util"
-import { lineChange } from "./line-change"
 import { AppError } from "./errors"
 import { assess, applyFix } from "./rules"
 import {
@@ -15,8 +14,6 @@ export function reviewChange(
   seller: SellerProfile,
   now: Date,
 ) {
-  if (action.action === "addLine" || action.action === "removeLine")
-    return lineChange(record, action, seller)
   const issues = assess(record.draft, seller, now, record.confirmed).issues
   const confirmed = { ...record.confirmed }
   const fail = () =>

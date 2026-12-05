@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test"
+import { openCapture, pasteFixture } from "./capture"
 test("seller corrects a rejected invoice, retries and can still open the original result and PDF", async ({
   page,
   request,
@@ -50,7 +51,7 @@ test("seller corrects a rejected invoice, retries and can still open the origina
   await expect(
     dialog.getByText("PARTY_IDENTITY", { exact: true }),
   ).toBeVisible()
-  await dialog.getByRole("button", { name: "Close preview" }).click()
+  await dialog.getByRole("button", { name: "Close", exact: true }).click()
   await page.getByRole("link", { name: "Back to current invoice" }).click()
   await expect(page.getByRole("heading", { name: "Mock valid" })).toBeVisible()
 })
@@ -66,6 +67,8 @@ test("an intake rejection is visible without reloading and the seller can correc
       ).ok(),
     ).toBe(true)
     await page.goto("/")
+    await openCapture(page)
+    await pasteFixture(page)
     await page.getByRole("button", { name: /Create draft/ }).click()
     await page.getByRole("button", { name: "Submit demo" }).click()
     await expect(

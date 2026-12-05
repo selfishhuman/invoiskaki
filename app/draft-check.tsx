@@ -1,8 +1,9 @@
 "use client"
-import { useEffect, useState } from "react"
+import Link from "next/link"
+import { useEffect, useState, type ReactNode } from "react"
 import { DraftRecord, SellerProfile, Validation } from "@/lib/schemas"
 
-import { ExplanationButton } from "./explanation-button"
+import { explainIssue, fixLabel } from "@/lib/explain"
 import { RequestPanel } from "./request-panel"
 import { ReviewTools } from "./review-tools"
 export function DraftCheck({
@@ -13,6 +14,7 @@ export function DraftCheck({
   canSubmit,
   onReviewBusy,
   onReviewed,
+  children,
 }: {
   record: DraftRecord
   lang: "ms" | "en"
@@ -21,6 +23,7 @@ export function DraftCheck({
   canSubmit: boolean
   onReviewBusy: (v: boolean) => void
   onReviewed: (r: DraftRecord) => void
+  children: ReactNode
 }) {
   const [result, set] = useState<Validation>(),
     [failed, fail] = useState(false)
@@ -56,62 +59,52 @@ export function DraftCheck({
     return () => ac.abort()
   }, [record, retry])
   const bm = lang === "ms"
+  const consolidationOnly = result?.route === "consolidation" &&
+    !result.issues.some((issue) => issue.severity === "error" || issue.code === "LOW_CONFIDENCE")
+  const requestFields = result?.requestFields ?? []
+  const requestLabels = requestFields.map((field) => field === "buyer.tin" ? "TIN" : "BRN").join(" & ")
   return (
-    <section className="card" style={{ marginTop: 16 }} aria-live="polite">
-      <h2>{bm ? "Semakan draf tersimpan" : "Saved draft checks"}</h2>
-      <p>
-        {failed
-          ? bm
-            ? "Semakan gagal."
-            : "Check unavailable."
-          : !result
-            ? bm
-              ? "Menyemak…"
-              : "Checking…"
-            : result.ready
-              ? bm
-                ? "Sedia untuk langkah seterusnya."
-                : "Ready for the next step."
-              : result.route === "consolidation" &&
-                  !result.issues.some(
-                    (i) =>
-                      i.severity === "error" || i.code === "LOW_CONFIDENCE",
-                  )
-                ? bm
-                  ? "Layak untuk penyatuan sahaja."
-                  : "Eligible for consolidation only."
-                : bm
-                  ? "Semakan diperlukan."
-                  : "Review required."}
-      </p>
-      {result?.route === "consolidation" && <a className="back" href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</a>}
-      {result && (
-        <ExplanationButton
-          key={lang + record.revision + JSON.stringify(result.issues)}
-          draft={record.draft}
-          issues={result.issues}
-          lang={lang}
-        />
-      )}
-      <button type="button" onClick={() => again((n) => n + 1)}>
-        {bm ? "Semak semula" : "Recheck draft"}
-      </button>
-      {result?.ready && (
-        <button
-          type="button"
-          className="primary"
-          onClick={submit}
-          disabled={!canSubmit}
-        >
-          {record.retryOf !== undefined
-            ? bm
-              ? "Cuba semula penghantaran demo"
-              : "Retry demo submission"
-            : bm
-              ? "Hantar demo"
-              : "Submit demo"}
+    <>
+      {requestLabels && <p className="review-warning" role="status">
+        <span aria-hidden="true">⚠</span>{" "}{bm ? "Maklumat syarikat diperlukan · " : "Missing or invalid corporate "}{requestLabels}
+      </p>}
+      {result?.ready && <p className="review-ready" role="status">{bm ? "Sedia untuk hantar demo" : "Ready to submit demo"}</p>}
+      {children}
+      <details className="card review-validation" open={!result || (!result.ready && !requestFields.length)}>
+        <summary>
+          {failed ? (bm ? "Semakan gagal." : "Check unavailable.")
+            : !result ? (bm ? "Menyemak…" : "Checking…")
+            : result.ready ? (bm ? "Sedia untuk langkah seterusnya." : "Ready for the next step.")
+            : consolidationOnly ? (bm ? "Layak untuk penyatuan sahaja." : "Eligible for consolidation only.")
+            : (bm ? "Semakan diperlukan." : "Review required.")}
+        </summary>
+        {result?.route === "consolidation" && (
+          <Link className="back" href="/consolidation">{bm ? "Senarai penyatuan" : "Consolidation queue"} →</Link>
+        )}
+        {result?.issues.map((i, index) => (
+          <div className="row" key={i.code + "-" + i.field + "-" + index}>
+            <div>
+              <strong>{explainIssue(i, lang).text}</strong>
+              <small>
+                {bm
+                  ? { error: "Ralat", warning: "Amaran", info: "Maklumat" }[
+                      i.severity
+                    ]
+                  : i.severity}{" "}
+                · {i.field} · {i.code} · {i.rule}
+              </small>
+              {fixLabel(i, lang) && (
+                <small>
+                  {bm ? "Cadangan" : "Suggested fix"} · {fixLabel(i, lang)}
+                </small>
+              )}
+            </div>
+          </div>
+        ))}
+        <button type="button" onClick={() => again((n) => n + 1)}>
+          {bm ? "Semak semula" : "Recheck draft"}
         </button>
-      )}
+      </details>
       {result && (
         <ReviewTools
           record={record}
@@ -120,16 +113,35 @@ export function DraftCheck({
           enabled={canSubmit}
           onBusy={onReviewBusy}
           onSaved={onReviewed}
+          renderActions={(edit) =>
+            requestFields.length ? (
+              <RequestPanel
+                record={record}
+                fields={requestFields}
+                lang={lang}
+                onFresh={onFresh}
+                edit={edit}
+              />
+            ) : (
+              <div className="review-action-dock">
+                {edit}
+                {result.ready && (
+                  <button
+                    type="button"
+                    className="primary"
+                    onClick={submit}
+                    disabled={!canSubmit}
+                  >
+                    {record.retryOf !== undefined
+                      ? bm ? "Cuba semula penghantaran demo" : "Retry demo submission"
+                      : bm ? "Hantar demo" : "Submit demo"}
+                  </button>
+                )}
+              </div>
+            )
+          }
         />
       )}
-      {!!result?.requestFields.length && record.status === "draft" && (
-        <RequestPanel
-          record={record}
-          fields={result.requestFields}
-          lang={lang}
-          onFresh={onFresh}
-        />
-      )}
-    </section>
+    </>
   )
 }

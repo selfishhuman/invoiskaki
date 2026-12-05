@@ -4,7 +4,7 @@ Use branch `b/b1-seller`, Node 24 and a local server. After `npm ci`, run `npm r
 
 ## What to test
 
-- Home displays the seller, active demo regime, cache mode, Malaysia-day creation count and outstanding action count. Snap order requests the rear camera where the browser supports it. Paste, gallery and the six samples are separate alternatives.
+- Home displays the seller, active demo regime, cache mode, Malaysia-day creation count and outstanding action count. Snap order requests the rear camera where the browser supports it. The capture popup starts on Paste text and also supports receipt images from the gallery. Turn on Use OpenAI for new text or receipts before creating a draft with content outside the offline cache.
 - Create the corporate lunch (01) and Ahmad Catering (06). Use All invoices or the Invoices tab to open the ledger. Search for Ahmad, the invoice reference or RM12,400.00. The same amount can match several buyers. Open the named card and verify the invoice number.
 - Filter Needs action. Open a result, switch EN/BM and go back to the ledger. Check the filter, search and scroll position. Reload a review URL directly. Only language preference is saved in browser storage.
 - Switch the demo regime on Home or Menu and inspect the wedding fixture under both settings. Rules explains the demo assumptions. Menu labels buyer requests unavailable until D1. Filing remains disabled.

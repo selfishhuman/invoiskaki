@@ -10,25 +10,19 @@ Use the [submission-day roadmap](hackathon-roadmap.md) for today's work, accepta
 
 | Teammate | Role | Start here |
 |---|---|---|
-| @selfishhuman | Technical lead and merge owner | A1, then the remaining app tickets. Review defects, integrate and merge. |
+| @selfishhuman | Sole developer and lead | A1, then the remaining app tickets. Review defects, integrate and merge. |
 | @StickBide | Mobile and usability QA | Q1. Test capture, seller screens, language, layout and sharing. |
 | @azurekso42 | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
 | @GlennLeeWenHan | Pitch and UI research | P1. Research UI patterns, recommend improvements and own the pitch, demo timing and Q&A. |
 
-## UI work from main
-
-StickBide and azurekso42 can implement UI changes alongside their QA assignments. Claim a screen or file on #11 or #12 before editing so the two branches stay independent. From a clean checkout run `git fetch origin` and `git switch -c ui/<screen> origin/main`. Preserve any unfinished work in its own branch or worktree.
-
-Keep BM and English, keyboard access, 44 px tap targets, amounts, buyer consent, simulator status and PDF behavior intact. Test at 390 px and desktop. Open a PR into main with the screen, before/after evidence using synthetic data, and checks run. Do not change API contracts, rules or secrets for a visual change. @selfishhuman owns core logic, live OpenAI credit testing and all merges.
-
-@GlennLeeWenHan owns the [showcase cases, walkthrough and Q&A](showcase.md). Record pitch decisions on #13. Before presenting, agree with @selfishhuman on the exact commit and which claims were verified.
+Only selfishhuman writes application code, implements fixes and merges changes. StickBide and azurekso42 test the build, validate outcomes and report defects. Glenn alone researches UI patterns and leads the pitch. Record recommendations on P1 for the lead to implement. A–D identify engineering work, all assigned to selfishhuman. The two QA assignments split coverage. Either tester can report any defect. Glenn can begin the pitch from the spec and replace planned examples with tested screenshots during rehearsal.
 
 ## Join and start
 
 1. Accept the GitHub invitation while signed in to your own account. Open the live tickets and find your task ID. If assignment is pending, use the owner listed above.
 2. To read the briefing and post results, use GitHub directly. For the interactive version, clone the repo or download and extract its ZIP, then open [TEAM.html](../TEAM.html) locally. Expand a ticket to copy its Codex prompt.
 3. To work on files, run `git clone https://github.com/selfishhuman/invoiskaki.git` and open the cloned folder in Codex. Use a new chat per ticket. Include the issue number and latest decisions.
-4. With Node 24, run `node scripts/check.mjs` for the build kit. Once A1 lands, run `npm ci`, optionally copy demo-settings.example to an ignored .env.local, then run `npm run dev`. Cache mode needs no key. Never share credentials.
+4. With Node 24, run `node scripts/check.mjs` for the build kit. Once A1 lands, run `npm ci`, copy .env.example to .env.local once and run `npm run dev`. Cache mode needs no key. Never share credentials.
 
 ## How work moves
 

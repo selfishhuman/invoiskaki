@@ -1,4 +1,3 @@
-import { ReceiptMime } from "./receipt"
 import { z } from "zod"
 
 const text = z.string().trim().max(500)
@@ -122,7 +121,20 @@ export const SubmissionSnapshot = z.strictObject({
   submissionUID: required.optional(),
   mockReason: required.optional(),
 })
-const membership = z.strictObject({month:z.string().regex(/^\d{4}-\d{2}$/), orders:z.array(z.strictObject({id:z.uuid(),invoiceNo:required,revision,day:z.iso.date(),total:sen})).min(1).max(100)})
+const batchMonth = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+const membership = z.union([
+  z.strictObject({
+    month: batchMonth,
+    days: z.array(z.strictObject({ date: z.iso.date(), revision, total: sen })).min(1).max(31),
+  }),
+  // Preserve invoices and source links written before the daily-sales ledger.
+  z.strictObject({
+    month: z.string().regex(/^\d{4}-\d{2}$/),
+    orders: z.array(z.strictObject({
+      id: z.uuid(), invoiceNo: required, revision, day: z.iso.date(), total: sen,
+    })).min(1).max(100),
+  }),
+])
 export const DraftRecord = z.strictObject({
   batchId: z.uuid().optional(),
   batch: membership.optional(),
@@ -142,7 +154,7 @@ export const DraftRecord = z.strictObject({
     .partial()
     .optional(),
   capture: z
-    .strictObject({ total: sen.optional(), receipt04: z.boolean(), receiptMime: ReceiptMime.optional() })
+    .strictObject({ total: sen.optional(), receipt04: z.boolean() })
     .optional(),
 })
 export const CreateDraft = z.strictObject({
@@ -184,25 +196,6 @@ export const Issue = z.strictObject({
     .optional(),
 })
 export const ReviewAction = z.discriminatedUnion("action", [
-  z.strictObject({
-    action: z.literal("addLine"),
-    revision,
-    item: line
-      .pick({
-        description: true,
-        qty: true,
-        unit: true,
-        unitPrice: true,
-        discount: true,
-      })
-      .partial()
-      .required({ description: true }),
-  }),
-  z.strictObject({
-    action: z.literal("removeLine"),
-    revision,
-    index: z.int().min(0).max(999),
-  }),
   z.strictObject({
     action: z.literal("fix"),
     revision,

@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { openCapture, pasteFixture } from "./capture"
 // A trace would contain the single-use link. Keep buyer evidence out of artifacts.
 test.use({ trace: "off", screenshot: "off", video: "off" })
 test("06 seller and isolated buyer complete a TIN-only request through the buyer-only listener", async ({
@@ -7,7 +8,8 @@ test("06 seller and isolated buyer complete a TIN-only request through the buyer
   request,
 }) => {
   await page.goto("/")
-  await page.getByRole("radio", { name: /Ahmad Catering/ }).check()
+  await openCapture(page)
+  await pasteFixture(page, "06-ahmad-tin-only")
   await page.getByRole("button", { name: /Create draft/ }).click()
   await page.getByRole("button", { name: "Ask buyer" }).click()
   const link = page.getByLabel("Buyer link")
@@ -25,25 +27,9 @@ test("06 seller and isolated buyer complete a TIN-only request through the buyer
       buyer.getByRole("navigation", { name: "Main navigation" }),
     ).toHaveCount(0)
     await buyer.getByRole("link", { name: "BM" }).click()
-    const tin = buyer.getByRole("textbox", { name: "TIN syarikat" })
-    await buyer.emulateMedia({ colorScheme: "light" })
-    await tin.focus()
-    await expect(tin).toHaveCSS("outline-style", "none")
-    await expect(tin).toHaveCSS("border-top-width", "3px")
-    await expect(tin).toHaveCSS("border-top-color", "rgb(22, 116, 174)")
-    await tin.fill("C12")
-    await expect(tin).toHaveCSS("border-top-color", "rgb(163, 39, 32)")
-    await expect(buyer.getByText("Semak format", { exact: true })).toBeVisible()
-    await tin.fill("C20000001111")
-    await expect(tin).toBeFocused()
-    await expect(tin).toHaveCSS("outline-style", "none")
-    await expect(tin).toHaveCSS("border-top-color", "rgb(33, 100, 55)")
-    await expect(buyer.getByText("✓ Format betul")).toBeVisible()
-    await buyer.emulateMedia({ colorScheme: "dark" })
-    await expect(tin).toHaveCSS("border-top-color", "rgb(161, 221, 186)")
-    await tin.fill("C12")
-    await expect(buyer.getByText("Semak format", { exact: true })).toHaveCSS("color", "rgb(255, 185, 173)")
-    await tin.fill("C20000001111")
+    await buyer
+      .getByRole("textbox", { name: "TIN syarikat" })
+      .fill("C20000001111")
     await buyer.getByRole("button", { name: "Hantar maklumat" }).click()
     await expect(buyer.getByRole("checkbox")).not.toBeChecked()
     await expect(buyer.getByRole("textbox")).toBeVisible()

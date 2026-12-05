@@ -266,15 +266,6 @@ form input {
   align-items: center;
   gap: 10px;
 }
-.brand,
-.request-history-link {
-  min-height: 44px;
-  min-width: 44px;
-}
-.request-history-link {
-  display: inline-flex;
-  align-items: center;
-}
 .brand {
   font-weight: 750;
   font-size: 21px;
@@ -480,33 +471,6 @@ aside.card a,
 }
 .buyer-request { border-top: 1px solid #c4d7d0; margin-top: 1rem; padding-top: .75rem; }
 .buyer-request small { display: block; margin: .5rem 0; }
-.buyer-link-actions,
-.invoice-edit-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin: 12px 0;
-}
-.buyer-link-actions > button,
-.invoice-edit-actions > button {
-  min-height: 44px;
-  padding: 8px 18px;
-  border: 2px solid var(--ik-primary);
-  border-radius: 8px;
-  color: var(--ik-primary);
-  background: var(--panel);
-}
-.buyer-link-actions > button:first-child {
-  color: var(--action-ink);
-  background: var(--action);
-}
-.invoice-edit-actions > .remove-item {
-  border-color: var(--bad);
-  color: var(--bad);
-}
-.buyer-link-actions > button:hover:enabled,
-.invoice-edit-actions > button:hover:enabled { text-decoration: underline; }
-.replace-buyer-link { color: var(--ik-primary); text-decoration: underline; }
 .buyer-preview { overflow-wrap: anywhere; }
 .pdf-dialog[open] { position:fixed; inset:0; box-sizing:border-box; margin:0; width:100%; height:100dvh; max-width:none; max-height:none; border:0; background:#e5ece8; color:#103a39; padding:0; display:flex; flex-direction:column; }
 .pdf-tools,.pdf-actions { display:flex; align-items:center; gap:.6rem; padding:.5rem max(.65rem,calc((100vw - 800px)/2)); background:#f7faf7; }

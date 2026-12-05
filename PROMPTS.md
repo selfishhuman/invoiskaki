@@ -1,6 +1,6 @@
 # InvoisKaki | Codex build tickets
 
-Use [GitHub Issues](https://github.com/selfishhuman/invoiskaki/issues) for live progress. @selfishhuman owns every A–D engineering ticket. The letters identify parts of the app. Q1 and Q2 cover testing and validation. P1 covers pitching and UI research. StickBide and azurekso42 may implement UI changes on separate branches from main. Core logic, live-credit tests and merges stay with selfishhuman. Use a branch only when changing files. Paste the common instruction plus your ticket into Codex.
+Use [GitHub Issues](https://github.com/selfishhuman/invoiskaki/issues) for live progress. @selfishhuman owns every A–D engineering ticket. The letters identify parts of the app. Q1 and Q2 cover testing and validation. P1 covers pitching and UI research. Only selfishhuman changes application code. Use a branch only when changing files. Paste the common instruction plus your ticket into Codex.
 
 > Read root AGENTS.md, the merged product spec and docs/contract.md. Check my branch and existing work. Implement only the ticket below in my owned paths. Preserve others' edits. If a dependency is missing, test against its agreed interface and report what remains. Run applicable checks, show evidence against the acceptance criteria and draft a PR summary. Do not publish or merge.
 
@@ -28,7 +28,7 @@ Done when a phone can create 01, find 06 by amount or name, reopen the correct r
 ## B2 · Review, request and submit
 Branch `b/b2-review` · After B1, integrate A2, C1/C2 and D1–D3
 
-Build the spec's editable review, issue focus, confirmations, collapsed source and lines, sticky state actions, request history and PDF modal. Wire extraction, validation, fixes, buyer sharing, polling, submission and download. Preserve unsaved edits and ignore stale responses. Show the original receipt in seller review and in the field correction dialog for new photo/PDF captures. Handle 409, 422, unavailable cache and share fallback.
+Build the spec's editable review, issue focus, confirmations, collapsed source and lines, sticky state actions, request history and PDF modal. Wire extraction, validation, fixes, buyer sharing, polling, submission and download. Preserve unsaved edits and ignore stale responses. Handle 409, 422, unavailable cache and share fallback.
 
 Done when a buyer reply refreshes 06 without retyping its BRN, a stale or blocked draft cannot submit, pending differs from valid and a mock PDF downloads. Check both languages and real phone if available.
 
@@ -70,27 +70,27 @@ Done when draft and mock-valid exports open on a phone, a multi-page order has n
 ## A3 · Integrate and rehearse
 Branch `a/a3-rehearsal` · After all core tickets
 
-Include [the consolidation queue walkthrough](docs/consolidation-qa.md) for the monthly selection, single simulator document, source locks, ledger filter and frozen PDF. Run the full acceptance matrix from a clean clone in cache mode. Exercise phone and laptop, consent and expiry, unsupported sharing, server-side blocks and PDF accuracy. Record actual results, remaining limitations and exact demo startup steps. Assign regressions to their owners. Freeze features and prepare fresh drafts.
+Run the full acceptance matrix from a clean clone in cache mode. Exercise phone and laptop, consent and expiry, unsupported sharing, server-side blocks and PDF accuracy. Record actual results, remaining limitations and exact demo startup steps. Assign regressions to their owners. Freeze features and prepare fresh drafts.
 
 Done when the build and tests pass, core journeys are demonstrated in BM and EN, and the team can repeat the demo without credentials. Report any untested device or flow explicitly.
 
 ## Q1 · Mobile and usability QA
 Branch `qa/mobile` · @StickBide · Start now
 
-Prepare a phone test checklist from the spec. Once builds arrive, test capture, search, issue focus, keyboard, 390px layout, both languages, native sharing and copy fallback. Run 06 on two devices and verify that the form asks only for TIN. Confirm that returning to the ledger preserves filters. For UI work, follow the presentation-only handoff in docs/team.md and open a PR against main.
+Prepare a phone test checklist from the spec. Once builds arrive, test capture, search, issue focus, keyboard, 390px layout, both languages, native sharing and copy fallback. Run 06 on two devices and verify that the form asks only for TIN. Confirm that returning to the ledger preserves filters. Avoid changes to app code.
 
 Done when the issue records device, browser, commit, pass/fail or untested for each case, and links to reproducible defects and retest results. Share only synthetic, redacted evidence.
 
 ## Q2 · Rules and integration QA
 Branch `qa/integration` · @azurekso42 · Start now
 
-Prepare expected results for all six fixtures. Once builds arrive, test the exact RM10,000 boundary and one sen over, regime switching, the RM265 versus RM255 discrepancy, expired and replayed links, extra fields, direct blocked submission, duplicates and pending versus valid. Compare the PDF to the frozen payload. For UI work, follow the presentation-only handoff in docs/team.md and open a PR against main.
+Prepare expected results for all six fixtures. Once builds arrive, test the exact RM10,000 boundary and one sen over, regime switching, the RM265 versus RM255 discrepancy, expired and replayed links, extra fields, direct blocked submission, duplicates and pending versus valid. Compare the PDF to the frozen payload. Avoid changes to app code.
 
 Done when the issue records the tested commit, expected and observed results, blockers and retests. Confirm every export says Demo and no request reaches a real filing endpoint.
 
 ## P1 · Pitch, UI research and demo rehearsal
 Branch `pitch/rehearsal` · @GlennLeeWenHan · Start now
 
-Research mobile capture, issue triage and buyer form patterns. Document three recommendations with sources, the problem each solves and a proposed screen change. Share UI recommendations with the UI owners. Use docs/showcase.md for the business story and confirm technical claims with selfishhuman. Own the presentation and prepare a timed three-minute pitch and backup plan. Introduce Puan Aida's problem, show capture with 01, request just the missing TIN in 06, then compare regimes in 03. Explain where AI helps and where deterministic rules decide. Describe mock submission honestly. Coordinate the buyer reply with StickBide and the tested build with azurekso42 and selfishhuman.
+Research mobile capture, issue triage and buyer form patterns. Document three recommendations with sources, the problem each solves and a proposed screen change. Give findings to selfishhuman for implementation. Own the presentation and prepare a timed three-minute pitch and backup plan. Introduce Puan Aida's problem, show capture with 01, request just the missing TIN in 06, then compare regimes in 03. Explain where AI helps and where deterministic rules decide. Describe mock submission honestly. Coordinate the buyer reply with StickBide and the tested build with azurekso42 and selfishhuman.
 
 Done when the team has the UI research notes, a timed script, synthetic backup screenshots from the working build, a short Q&A and one rehearsed handoff. Mark any unbuilt step as planned.

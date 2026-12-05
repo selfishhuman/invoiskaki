@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { captureSchema, toDraft } from "@/lib/extract/live"
-import { spokenNumbers } from "@/lib/extract/spoken"
 import { extractRequest } from "@/lib/extract/request"
-import { explainLive } from "@/lib/explain/live"
-import { explainIssue } from "@/lib/explain"
-import { type Issue } from "@/lib/schemas"
 import { readFile } from "node:fs/promises"
 const order = {
   isOrder: true,
@@ -31,13 +27,6 @@ const order = {
   confidence: [],
 }
 const chat = "3 Puffs at RM2.50 each. Written total RM8."
-const issue: Issue = {
-  code: "MISSING_BUYER_TIN",
-  field: "buyer.tin",
-  severity: "error",
-  rule: "demo",
-  message: "Sensitive source input must not reach the provider.",
-}
 const js = (body: unknown, live = true) =>
   new Request("http://localhost/api/extract", {
     method: "POST",
@@ -153,64 +142,8 @@ describe("live capture with a simulated provider", () => {
     expect(r.draft.source).toBe("photo")
     expect(r.draft.confidence["buyer.tin"]).toBe(0.6)
   })
-  it("transcribes a voice note then grounds numeric fields in the transcript", async () => {
-    network
-      .mockResolvedValueOnce(
-        Response.json({
-          text: "three Puffs at two ringgit each. Total six ringgit.",
-        }),
-      )
-      .mockResolvedValueOnce(
-        answer({
-          ...order,
-          lines: [{ ...order.lines[0], unitPrice: "2" }],
-          totals: { ...order.totals, total: "6.00" },
-        }),
-      )
-    const r = await extractRequest(
-      file("audio", [79, 103, 103, 83, 1], "audio/ogg"),
-    )
-    expect(r.draft).toMatchObject({
-      source: "voice",
-      totals: { subtotal: 600, total: 600 },
-    })
-    expect(r.draft.confidence["totals.total"]).toBeLessThan(0.7)
-    expect(spokenNumbers("dua ringgit lima puluh sen")).toBe("2.50")
-  })
-  it("fails clearly on a rate limit, refuses incomplete responses and never substitutes a different order", async () => {
-    network
-      .mockResolvedValueOnce(new Response(null, { status: 429 }))
-      .mockResolvedValueOnce(
-        Response.json({ status: "incomplete", output: [] }),
-      )
-    await expect(
-      extractRequest(js({ text: chat, source: "text" })),
-    ).rejects.toMatchObject({ code: "AI_LIMIT" })
-    await expect(
-      extractRequest(js({ text: chat, source: "text" })),
-    ).rejects.toMatchObject({ code: "AI_UNAVAILABLE" })
-  })
-  it("offers a tax-specific tip and refuses a buyer-form tip for a missing tax amount", async () => {
-    const tax = { ...issue, code: "MISSING_REQUIRED_FIELD" as const, field: "totals.tax" }
-    network.mockResolvedValueOnce(answer({ tips: ["tax"] })).mockResolvedValueOnce(answer({ tips: ["buyer"] }))
-    const en = await explainLive([tax], "en", true)
-    expect(en.mode).toBe("live")
-    expect(en.explanations[0].text).toContain("only a final total")
-    expect(await explainLive([tax], "ms", true)).toEqual({ mode: "template", explanations: [explainIssue(tax, "ms")] })
-  })
-  it("uses only reviewed explanations, preserves order and keeps private issue data out of OpenAI requests", async () => {
-    network
-      .mockResolvedValueOnce(answer({ tips: ["buyer"] }))
-      .mockResolvedValueOnce(answer({ tips: ["amount"] }))
-    const valid = await explainLive([issue], "ms", true)
-    expect(valid.mode).toBe("live")
-    expect(
-      valid.explanations[0].text.startsWith(explainIssue(issue, "ms").text),
-    ).toBe(true)
-    expect(String(network.mock.calls[0][1]?.body)).not.toContain(issue.message)
-    expect(await explainLive([issue], "en", true)).toEqual({
-      mode: "template",
-      explanations: [explainIssue(issue, "en")],
-    })
+  it("keeps a failed live request out of the draft flow", async () => {
+    network.mockResolvedValueOnce(new Response(null, { status: 429 }))
+    await expect(extractRequest(js({ text: chat, source: "text" }))).rejects.toMatchObject({ code: "AI_LIMIT" })
   })
 })
