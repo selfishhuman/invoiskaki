@@ -103,7 +103,7 @@ export function RequestPanel({
   return (
     <details className="buyer-request">
       <summary>
-        <span>{ms ? "Pautan pembeli" : "Buyer link"}</span>
+        <span>{ms ? "Minta maklumat pembeli" : "Request buyer details"}</span>
         <span className="request-show">{ms ? "Tunjuk" : "Show"}</span>
         <span className="request-hide">{ms ? "Sembunyi" : "Hide"}</span>
       </summary>

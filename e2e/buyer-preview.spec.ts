@@ -33,6 +33,7 @@ for (const initial of ["EN", "BM"] as const) {
     await page.getByRole("button", { name: initial, exact: true }).click()
     const response = page.waitForResponse(r => r.request().method() === "POST" && r.url().endsWith("/buyer-request"))
     const toggle = page.locator(".buyer-request > summary")
+    await expect(toggle).toContainText(initial === "EN" ? "Request buyer details" : "Minta maklumat pembeli")
     await expect(toggle.getByText(initial === "EN" ? "Show" : "Tunjuk", {exact:true})).toBeVisible()
     await toggle.click()
     const expiryText = page.locator(".buyer-request").getByText(/Link expires at|Pautan tamat/)
