@@ -84,40 +84,6 @@ input[type=radio],input[type=checkbox]{accent-color:var(--action)}
 @media(max-width:750px){.review-heading{flex-wrap:wrap}.review-heading>button{font-size:13px}.review-summary-strip a{font-size:14px}}
 
 
-/* At desktop widths the header and search stay in place. Each pane owns its overflow. */
-@media (min-width: 900px) and (min-height: 550px) {
-  body:has(.ledger-workspace.split) { height: 100dvh; display: flex; flex-direction: column; }
-  main.wrap:has(.ledger-workspace.split) { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-block: 0; padding-bottom: 16px; }
-  main.wrap:has(.ledger-workspace.split) > .badge { align-self: flex-start; }
-  .ledger-workspace.split { flex: 1; min-height: 0; align-items: stretch; }
-}
-.ledger-workspace.split > .ledger { display: flex; flex-direction: column; min-height: 0; }
-.ledger-workspace.split .ledger-results { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
-.ledger-workspace.split .ledger > small { margin-bottom: 6px; }
-.ledger-detail { min-width: 0; min-height: 0; }
-@media (min-width: 900px) and (max-height: 549px) {
-  .ledger-workspace.split { height: max(280px, 74dvh); align-items: stretch; }
-}
-
-.batch-queue{max-width:60rem;margin:1rem auto}.batch-queue>.card{margin-top:1rem}.batch-queue a{color:var(--ik-primary);text-decoration:underline;text-underline-offset:3px}.batch-queue fieldset{padding-block:1rem;border-bottom:1px solid var(--edge)}.batch-queue legend{font-weight:650}.batch-queue select{margin-inline-start:.75rem}
-
-.ledger-detail{display:grid;place-items:safe center;overflow:visible}
-.ledger-detail .invoice-summary{width:min(100%,42rem);border:0;padding:0;text-align:center}
-.selected-heading h2{font-size:clamp(22px,2.6vw,38px);line-height:1.12;margin:6px 0;overflow-wrap:anywhere}
-.selected-heading>span{display:block;color:var(--ik-muted);font-size:13px}
-.selected-heading .big-total{display:block}
-.summary-switch,.selected-actions,.item-pages{display:flex;justify-content:center;align-items:center;gap:10px}
-.summary-switch{margin:10px 0;border-bottom:1px solid var(--edge)}
-.summary-switch button{border-bottom:2px solid transparent;padding:6px 12px}
-.summary-switch [aria-pressed=true]{border-color:var(--ik-primary);color:var(--ik-primary)}
-.selected-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
-.selected-fields dt,.item-pages span{color:var(--ik-muted);font-size:12px}
-.selected-fields dd{font-weight:600;overflow-wrap:anywhere}
-.selected-actions{margin-top:14px}.selected-actions .review-link{margin:0}
-.selected-actions>button,.item-pages button{border:1px solid var(--field);padding:6px 12px;border-radius:8px}
-.selected-item strong{overflow-wrap:anywhere}.item-pages{margin-top:5px}
-@media(min-width:900px) and (max-height:800px){main:has(.ledger-workspace.split)>.eyebrow,main:has(.ledger-workspace.split)>p{display:none}main:has(.ledger-workspace.split) h1{font-size:32px}.ledger-workspace.split{margin-top:12px}}
-
 /* Keep blocking checks and their actions legible in both themes. */
 .check-issue[data-severity="error"] {
   margin-block: 10px;
@@ -194,3 +160,37 @@ input[type=radio],input[type=checkbox]{accent-color:var(--action)}
 .buyer-request > summary:hover :is(.request-show, .request-hide) { text-decoration:underline; }
 .buyer-request:not([open]) .request-hide, .buyer-request[open] .request-show { display:none; }
 .buyer-link-heading > .replace-buyer-link { min-height:44px; margin:0; background:transparent; border:0; color:var(--ik-primary); }
+
+/* At desktop widths the header and search stay in place. Each pane owns its overflow. */
+@media (min-width: 900px) and (min-height: 550px) {
+  body:has(.ledger-workspace.split) { height: 100dvh; display: flex; flex-direction: column; }
+  main.wrap:has(.ledger-workspace.split) { display: flex; flex-direction: column; flex: 1; min-height: 0; margin-block: 0; padding-bottom: 16px; }
+  main.wrap:has(.ledger-workspace.split) > .badge { align-self: flex-start; }
+  .ledger-workspace.split { flex: 1; min-height: 0; align-items: stretch; }
+}
+.ledger-workspace.split > .ledger { display: flex; flex-direction: column; min-height: 0; }
+.ledger-workspace.split .ledger-results { min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-gutter: stable; }
+.ledger-workspace.split .ledger > small { margin-bottom: 6px; }
+.ledger-detail { min-width: 0; min-height: 0; }
+@media (min-width: 900px) and (max-height: 549px) {
+  .ledger-workspace.split { height: max(280px, 74dvh); align-items: stretch; }
+}
+
+.batch-queue{max-width:60rem;margin:1rem auto}.batch-queue>.card{margin-top:1rem}.batch-queue a{color:var(--ik-primary);text-decoration:underline;text-underline-offset:3px}.batch-queue fieldset{padding-block:1rem;border-bottom:1px solid var(--edge)}.batch-queue legend{font-weight:650}.batch-queue select{margin-inline-start:.75rem}
+
+.ledger-detail{display:grid;place-items:safe center;overflow:visible}
+.ledger-detail .invoice-summary{width:min(100%,42rem);border:0;padding:0;text-align:center}
+.selected-heading h2{font-size:clamp(22px,2.6vw,38px);line-height:1.12;margin:6px 0;overflow-wrap:anywhere}
+.selected-heading>span{display:block;color:var(--ik-muted);font-size:13px}
+.selected-heading .big-total{display:block}
+.summary-switch,.selected-actions,.item-pages{display:flex;justify-content:center;align-items:center;gap:10px}
+.summary-switch{margin:10px 0;border-bottom:1px solid var(--edge)}
+.summary-switch button{border-bottom:2px solid transparent;padding:6px 12px}
+.summary-switch [aria-pressed=true]{border-color:var(--ik-primary);color:var(--ik-primary)}
+.selected-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+.selected-fields dt,.item-pages span{color:var(--ik-muted);font-size:12px}
+.selected-fields dd{font-weight:600;overflow-wrap:anywhere}
+.selected-actions{margin-top:14px}.selected-actions .review-link{margin:0}
+.selected-actions>button,.item-pages button{border:1px solid var(--field);padding:6px 12px;border-radius:8px}
+.selected-item strong{overflow-wrap:anywhere}.item-pages{margin-top:5px}
+@media(min-width:900px) and (max-height:800px){main:has(.ledger-workspace.split)>.eyebrow,main:has(.ledger-workspace.split)>p{display:none}main:has(.ledger-workspace.split) h1{font-size:32px}.ledger-workspace.split{margin-top:12px}}
