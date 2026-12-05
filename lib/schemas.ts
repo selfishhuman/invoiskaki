@@ -128,14 +128,6 @@ export const DraftRecord = z.strictObject({
   updatedAt: timestamp,
   snapshot: SubmissionSnapshot.optional(),
 })
-export const Summary = DraftRecord.pick({
-  id: true,
-  invoiceNo: true,
-  revision: true,
-  status: true,
-  route: true,
-  updatedAt: true,
-}).extend({ buyerName: text.optional(), total: sen.optional() })
 export const CreateDraft = z.strictObject({
   draft: OrderDraft,
   derivedFields: fields.default([]),
@@ -173,6 +165,22 @@ export const Issue = z.strictObject({
       set: z.array(z.strictObject({ path: Field, value })).min(1),
     })
     .optional(),
+})
+export const Summary = DraftRecord.pick({
+  id: true,
+  invoiceNo: true,
+  revision: true,
+  status: true,
+  route: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  buyerType: Buyer.shape.type,
+  buyerName: text.optional(),
+  total: sen.optional(),
+  needsAction: z.boolean(),
+  reason: IssueCode.optional(),
+  mockRef: text.optional(),
 })
 export const Explanation = Issue.pick({ code: true, field: true }).extend({
   text: required,

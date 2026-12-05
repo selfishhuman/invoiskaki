@@ -13,7 +13,7 @@ import {
 } from "./schemas"
 import { AppError } from "./errors"
 import { enrich } from "./enrich"
-import { routeFor } from "./rules"
+import { assess, routeFor } from "./rules"
 
 // Synthetic profile. TODO(lead) verify the demo MSIC before any real integration.
 const seed = SellerProfile.parse({
@@ -87,7 +87,8 @@ function operations(db: DatabaseSync) {
     const row = db.prepare("SELECT body FROM drafts WHERE id=?").get(id)
     if (!row) throw new AppError(404, "NOT_FOUND", "Draft not found.")
     const record = DraftRecord.parse(JSON.parse(String(row.body)))
-    if (record.status === "draft") record.route = routeFor(record.draft, seller())
+    if (record.status === "draft")
+      record.route = routeFor(record.draft, seller())
     return record
   }
   return {
@@ -105,20 +106,45 @@ function operations(db: DatabaseSync) {
         return next
       })
     },
-    list(): Summary[] {
+    list(now = new Date()): Summary[] {
       const profile = seller()
       return db
         .prepare("SELECT body FROM drafts ORDER BY rowid DESC")
         .all()
         .map((row) => {
-          const { id, invoiceNo, revision, status, route, updatedAt, draft } =
-            DraftRecord.parse(JSON.parse(String(row.body)))
+          const {
+            id,
+            invoiceNo,
+            revision,
+            status,
+            route,
+            createdAt,
+            updatedAt,
+            draft,
+            confirmed,
+            snapshot,
+          } = DraftRecord.parse(JSON.parse(String(row.body)))
+          const checks =
+            status === "draft"
+              ? assess(draft, profile, now, confirmed)
+              : undefined
+          const blocker =
+            checks?.issues.find((i) => i.severity === "error") ??
+            checks?.issues.find(
+              (i) =>
+                i.code === "USE_GENERAL_TIN" || i.code === "LOW_CONFIDENCE",
+            )
           return Summary.parse({
             id,
             invoiceNo,
             revision,
             status,
-            route: status === "draft" ? routeFor(draft, profile) : route,
+            route: checks?.route ?? route,
+            buyerType: draft.buyer.type,
+            createdAt,
+            needsAction: !!blocker || status === "invalid",
+            reason: blocker?.code,
+            mockRef: snapshot?.uuid,
             updatedAt,
             buyerName: draft.buyer.name,
             total: draft.totals.total,

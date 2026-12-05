@@ -31,7 +31,7 @@ JSON by default. Parse both request and response. Use a consistent {error:{code,
 | Module | Route under /api | Contract |
 |---|---|---|
 | A | GET fixtures, GET/PATCH seller | Manifest with demo drafts, current profile or updated profile |
-| A | GET/POST drafts, GET/PUT drafts/[id] | List summaries, create from {draft}, fetch record, save {revision,draft,confirmed}. Return current record on success |
+| A | GET/POST drafts, GET/PUT drafts/[id] | List summaries with buyer type, amount, timestamps, route, needsAction, first blocking reason and optional mock reference (no buyer identifiers or raw input), create from {draft}, fetch record, save {revision,draft,confirmed}. Return current record on success |
 | A | POST validate | {draft,seller,confirmed?} → {issues,route,ready,requestFields}. Submit always reloads trusted data |
 | C | POST extract | {fixtureId}, {text,source} or multipart image → {draft,derivedFields}. See [C1 limits and exact-match rules](extraction.md). 503 on unknown cache input |
 | C | POST explain | {issues,lang} → {explanations}. lang is ms or en |
