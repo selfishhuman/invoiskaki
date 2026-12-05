@@ -9,7 +9,7 @@ export const tickets = parts.map(part=>{
   return {title,branch:branch.replaceAll('`',''),body:body.join('\n').trim()}
 })
 const roles = [
- ['selfishhuman','Sole developer and lead','Start A1. Build the app, resolve QA findings and merge reviewed changes.',/^[ABCD]/],
+ ['selfishhuman','Technical lead and merge owner','Start A1. Build the app, resolve QA findings and merge reviewed changes.',/^[ABCD]/],
  ['StickBide','Mobile and usability QA','Start Q1. Check phone layouts, language, buyer forms and sharing.',/^Q1 /],
  ['azurekso42','Rules and integration QA','Start Q2. Verify all six orders, request security, submission gates and PDF totals.',/^Q2 /],
  ['GlennLeeWenHan','Pitch and UI research','Start P1. Own UI research and pitching. Share findings with the lead, time the demo and rehearse a backup.',/^P1 /]
@@ -36,13 +36,13 @@ nav{display:flex;flex-wrap:wrap;gap:12px 22px;margin:18px 0}li{margin:8px 0}
 </style></head><body><main>
 <header>${read('brand/mark.svg')}<b>InvoisKaki</b><h1>From chat to invoice.</h1>
 <p>Four people, one private GitHub repository. Build in Codex, review together and demonstrate with synthetic orders. Every submission stays local.</p></header>
-<nav><a href="https://github.com/selfishhuman/invoiskaki/issues">Live GitHub issues</a><a href="docs/team.md">Setup and Git commands</a><a href="invoiskaki_product_ux_specification.md">Merged product spec</a><a href="docs/contract.md">API contract</a><a href="AGENTS.md">Codex instructions</a></nav>
+<nav><a href="https://github.com/selfishhuman/invoiskaki/issues">Live GitHub issues</a><a href="docs/team.md">Setup and Git commands</a><a href="invoiskaki_product_ux_specification.md">Merged product spec</a><a href="docs/contract.md">API contract</a><a href="AGENTS.md">Codex instructions</a><a href="docs/showcase.md">Showcase and Q&amp;A</a></nav>
 <h2>How we share the work</h2>
 <ol><li>Accept your GitHub invitation and open your ticket. The issue holds test results, decisions and blockers.</li>
 <li>For file changes, clone the repo, open it in Codex and branch from main. Expand your ticket below to copy its prompt.</li>
 <li>QA records the tested commit and steps to reproduce each defect. Use WhatsApp for urgent issue links.</li>
 <li>selfishhuman merges reviewed changes. Rehearse together from the same commit.</li></ol>
-<h2>Your team and starting tickets</h2><p>Only selfishhuman develops the app. QA tests and reports findings. Glenn alone leads UI research and pitching. Mark untested steps clearly until the app is ready.</p>
+<h2>Your team and starting tickets</h2><p>StickBide and azurekso42 can implement UI changes on separate branches from main and test the result. selfishhuman owns core logic, live-credit checks and merges. Glenn owns the showcase, UI research and Q&A. Mark untested steps clearly until the app is ready.</p>
 <section class="grid">${roles.map(([name,role,task,match])=>{
  return `<article><span class="tag">@${name}</span><h3>${esc(role)}</h3><p>${esc(task)}</p>${tickets.filter(t=>match.test(t.title)).map(t=>`<details><summary>${esc(t.title)}</summary><small>${esc(t.branch)}</small><pre>${esc(common+'\n\n'+t.title+'\n'+t.branch+'\n\n'+t.body)}</pre><button type="button" aria-live="polite">Copy Codex prompt</button></details>`).join('')}</article>`
 }).join('')}</section>

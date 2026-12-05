@@ -10,12 +10,18 @@ Use the [submission-day roadmap](hackathon-roadmap.md) for today's work, accepta
 
 | Teammate | Role | Start here |
 |---|---|---|
-| @selfishhuman | Sole developer and lead | A1, then the remaining app tickets. Review defects, integrate and merge. |
+| @selfishhuman | Technical lead and merge owner | A1, then the remaining app tickets. Review defects, integrate and merge. |
 | @StickBide | Mobile and usability QA | Q1. Test capture, seller screens, language, layout and sharing. |
 | @azurekso42 | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
 | @GlennLeeWenHan | Pitch and UI research | P1. Research UI patterns, recommend improvements and own the pitch, demo timing and Q&A. |
 
-Only selfishhuman writes application code, implements fixes and merges changes. StickBide and azurekso42 test the build, validate outcomes and report defects. Glenn alone researches UI patterns and leads the pitch. Record recommendations on P1 for the lead to implement. A–D identify engineering work, all assigned to selfishhuman. The two QA assignments split coverage. Either tester can report any defect. Glenn can begin the pitch from the spec and replace planned examples with tested screenshots during rehearsal.
+## UI work from main
+
+StickBide and azurekso42 can implement UI changes alongside their QA assignments. Claim a screen or file on #11 or #12 before editing so the two branches stay independent. From a clean checkout run `git fetch origin` and `git switch -c ui/<screen> origin/main`. Preserve any unfinished work in its own branch or worktree.
+
+Keep BM and English, keyboard access, 44 px tap targets, amounts, buyer consent, simulator status and PDF behavior intact. Test at 390 px and desktop. Open a PR into main with the screen, before/after evidence using synthetic data, and checks run. Do not change API contracts, rules or secrets for a visual change. @selfishhuman owns core logic, live OpenAI credit testing and all merges.
+
+@GlennLeeWenHan owns the [showcase cases, walkthrough and Q&A](showcase.md). Record pitch decisions on #13. Before presenting, agree with @selfishhuman on the exact commit and which claims were verified.
 
 ## Join and start
 
