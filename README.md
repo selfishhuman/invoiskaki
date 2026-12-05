@@ -17,10 +17,10 @@ This is the shared **Codex build kit**. The application starts with A1. There is
 
 | Teammate | Role | Start here |
 |---|---|---|
-| @selfishhuman | Developer and repo owner | A1, then the remaining app tickets. Review defects, integrate and merge. |
+| @selfishhuman | Sole developer and lead | A1, then the remaining app tickets. Review defects, integrate and merge. |
 | @StickBide | Mobile and usability QA | Q1. Test capture, seller screens, language, layout and sharing. |
-| @azurekso | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
-| @GlennLeeWenHan | Pitcher and presenter | P1. Prepare the story, demo timing, backup screenshots and Q&A. |
+| @azurekso42 | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
+| @GlennLeeWenHan | Pitch and UI research | P1. Research UI patterns, recommend improvements and own the pitch, demo timing and Q&A. |
 
 ## Decisions that travel with every clone
 

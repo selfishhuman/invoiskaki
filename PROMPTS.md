@@ -1,6 +1,6 @@
 # InvoisKaki | Codex build tickets
 
-Use [GitHub Issues](https://github.com/selfishhuman/invoiskaki/issues) for live progress. @selfishhuman owns every A–D engineering ticket. The letters identify parts of the app. Q1, Q2 and P1 are parallel team tasks. Use a branch only when changing files. Paste the common instruction plus your ticket into Codex.
+Use [GitHub Issues](https://github.com/selfishhuman/invoiskaki/issues) for live progress. @selfishhuman owns every A–D engineering ticket. The letters identify parts of the app. Q1 and Q2 cover testing and validation. P1 covers pitching and UI research. Only selfishhuman changes application code. Use a branch only when changing files. Paste the common instruction plus your ticket into Codex.
 
 > Read root AGENTS.md, the merged product spec and docs/contract.md. Check my branch and existing work. Implement only the ticket below in my owned paths. Preserve others' edits. If a dependency is missing, test against its agreed interface and report what remains. Run applicable checks, show evidence against the acceptance criteria and draft a PR summary. Do not publish or merge.
 
@@ -82,15 +82,15 @@ Prepare a phone test checklist from the spec. Once builds arrive, test capture, 
 Done when the issue records device, browser, commit, pass/fail or untested for each case, and links to reproducible defects and retest results. Share only synthetic, redacted evidence.
 
 ## Q2 · Rules and integration QA
-Branch `qa/integration` · @azurekso · Start now
+Branch `qa/integration` · @azurekso42 · Start now
 
 Prepare expected results for all six fixtures. Once builds arrive, test the exact RM10,000 boundary and one sen over, regime switching, the RM265 versus RM255 discrepancy, expired and replayed links, extra fields, direct blocked submission, duplicates and pending versus valid. Compare the PDF to the frozen payload. Avoid changes to app code.
 
 Done when the issue records the tested commit, expected and observed results, blockers and retests. Confirm every export says Demo and no request reaches a real filing endpoint.
 
-## P1 · Pitch and demo rehearsal
+## P1 · Pitch, UI research and demo rehearsal
 Branch `pitch/rehearsal` · @GlennLeeWenHan · Start now
 
-Prepare a timed three-minute pitch and backup plan. Introduce Puan Aida's problem, show capture with 01, request just the missing TIN in 06, then compare regimes in 03. Explain where AI helps and where deterministic rules decide. Describe mock submission honestly. Coordinate the buyer reply with StickBide and the tested build with azurekso and selfishhuman.
+Research mobile capture, issue triage and buyer form patterns. Document three recommendations with sources, the problem each solves and a proposed screen change. Give findings to selfishhuman for implementation. Own the presentation and prepare a timed three-minute pitch and backup plan. Introduce Puan Aida's problem, show capture with 01, request just the missing TIN in 06, then compare regimes in 03. Explain where AI helps and where deterministic rules decide. Describe mock submission honestly. Coordinate the buyer reply with StickBide and the tested build with azurekso42 and selfishhuman.
 
-Done when the team has a timed script, synthetic backup screenshots from the working build, a short Q&A and one rehearsed handoff. Mark any unbuilt step as planned.
+Done when the team has the UI research notes, a timed script, synthetic backup screenshots from the working build, a short Q&A and one rehearsed handoff. Mark any unbuilt step as planned.

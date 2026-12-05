@@ -4,7 +4,7 @@ Read [the product spec](invoiskaki_product_ux_specification.md), [contract](docs
 
 ## Working agreement
 
-- @selfishhuman develops and merges. @StickBide handles mobile QA, @azurekso handles integration QA and @GlennLeeWenHan presents. Use a separate branch per ticket that changes files. Check the current branch and existing changes first. Preserve other work. See [ownership](docs/team.md). Coordinate shared schema, dependency, route or lockfile edits with @selfishhuman before changing them.
+- Only @selfishhuman develops, fixes and merges application code. QA members test, validate and report findings. @StickBide handles mobile QA, @azurekso42 handles integration QA and only @GlennLeeWenHan owns pitching and UI research. Use a separate branch per ticket that changes files. Check the current branch and existing changes first. Preserve other work. See [ownership](docs/team.md). Coordinate shared schema, dependency, route or lockfile edits with @selfishhuman before changing them.
 - Implement the assigned slice, add tests and report changed paths, checks actually run and any blocked dependency. Leave commits, publishing, merging and customer sharing to explicit requests.
 - Before A1, run `node scripts/check.mjs`. After A1 also run `npm run typecheck`, `npm test` and `npm run build` before integration. Keep the fixture path usable without secrets or internet. Never overwrite these instructions during scaffolding.
 - Use npm, Next.js App Router, strict TypeScript without any, Tailwind, Zod at every boundary and Vitest. Infer types from schemas. Use async route params, Suspense for dynamic client views where needed, and skipTrailingSlashRedirect for the mock endpoint. Use Node file storage on one persistent local server.

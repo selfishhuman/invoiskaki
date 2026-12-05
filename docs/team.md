@@ -8,12 +8,12 @@ We are demonstrating how Puan Aida turns an informal order into a checked invoic
 
 | Teammate | Role | Start here |
 |---|---|---|
-| @selfishhuman | Developer and repo owner | A1, then the remaining app tickets. Review defects, integrate and merge. |
+| @selfishhuman | Sole developer and lead | A1, then the remaining app tickets. Review defects, integrate and merge. |
 | @StickBide | Mobile and usability QA | Q1. Test capture, seller screens, language, layout and sharing. |
-| @azurekso | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
-| @GlennLeeWenHan | Pitcher and presenter | P1. Prepare the story, demo timing, backup screenshots and Q&A. |
+| @azurekso42 | Rules and integration QA | Q2. Test totals, buyer permissions, submission gates and PDF accuracy. |
+| @GlennLeeWenHan | Pitch and UI research | P1. Research UI patterns, recommend improvements and own the pitch, demo timing and Q&A. |
 
-The developer owns the application. A–D identify engineering work, all assigned to selfishhuman. The two QA assignments split coverage. Either tester can report any defect. Glenn can begin the pitch from the spec and replace planned examples with tested screenshots during rehearsal.
+Only selfishhuman writes application code, implements fixes and merges changes. StickBide and azurekso42 test the build, validate outcomes and report defects. Glenn alone researches UI patterns and leads the pitch. Record recommendations on P1 for the lead to implement. A–D identify engineering work, all assigned to selfishhuman. The two QA assignments split coverage. Either tester can report any defect. Glenn can begin the pitch from the spec and replace planned examples with tested screenshots during rehearsal.
 
 ## Join and start
 
@@ -47,6 +47,6 @@ Keep the planned 15:30 MYT feature freeze if applicable. Use one trusted local s
 1. Glenn introduces the seller and captures the RM890 corporate lunch.
 2. Glenn opens Ahmad Catering. StickBide supplies only the missing TIN from a second device. Glenn shows the simulated result and marked PDF.
 3. Glenn compares the RM12,400 wedding under both regimes and explains the distinction between extraction and rules.
-4. azurekso verifies the results against the tested build. selfishhuman operates the server and handles technical questions.
+4. azurekso42 verifies the results against the tested build. selfishhuman operates the server and handles technical questions.
 
 Rehearse in BM and English. Agree on the exact commit and outstanding limitations before presenting.

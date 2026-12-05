@@ -9,10 +9,10 @@ export const tickets = parts.map(part=>{
   return {title,branch:branch.replaceAll('`',''),body:body.join('\n').trim()}
 })
 const roles = [
- ['selfishhuman','Developer','Start A1. Build the app, resolve QA findings and merge reviewed changes.',/^[ABCD]/],
+ ['selfishhuman','Sole developer and lead','Start A1. Build the app, resolve QA findings and merge reviewed changes.',/^[ABCD]/],
  ['StickBide','Mobile and usability QA','Start Q1. Check phone layouts, language, buyer forms and sharing.',/^Q1 /],
- ['azurekso','Rules and integration QA','Start Q2. Verify all six orders, request security, submission gates and PDF totals.',/^Q2 /],
- ['GlennLeeWenHan','Pitcher and presenter','Start P1. Prepare the story, time the demo and rehearse a backup.',/^P1 /]
+ ['azurekso42','Rules and integration QA','Start Q2. Verify all six orders, request security, submission gates and PDF totals.',/^Q2 /],
+ ['GlennLeeWenHan','Pitch and UI research','Start P1. Own UI research and pitching. Share findings with the lead, time the demo and rehearse a backup.',/^P1 /]
 ]
 export function render(){
 return `<!doctype html>
@@ -42,11 +42,11 @@ nav{display:flex;flex-wrap:wrap;gap:12px 22px;margin:18px 0}li{margin:8px 0}
 <li>For file changes, clone the repo, open it in Codex and branch from main. Expand your ticket below to copy its prompt.</li>
 <li>QA records the tested commit and steps to reproduce each defect. Use WhatsApp for urgent issue links.</li>
 <li>selfishhuman merges reviewed changes. Rehearse together from the same commit.</li></ol>
-<h2>Your team and starting tickets</h2><p>Development, test preparation and pitch writing can start together. Mark untested steps clearly until the app is ready.</p>
+<h2>Your team and starting tickets</h2><p>Only selfishhuman develops the app. QA tests and reports findings. Glenn alone leads UI research and pitching. Mark untested steps clearly until the app is ready.</p>
 <section class="grid">${roles.map(([name,role,task,match])=>{
  return `<article><span class="tag">@${name}</span><h3>${esc(role)}</h3><p>${esc(task)}</p>${tickets.filter(t=>match.test(t.title)).map(t=>`<details><summary>${esc(t.title)}</summary><small>${esc(t.branch)}</small><pre>${esc(common+'\n\n'+t.title+'\n'+t.branch+'\n\n'+t.body)}</pre><button type="button" aria-live="polite">Copy Codex prompt</button></details>`).join('')}</article>`
 }).join('')}</section>
-<aside><h2>Rehearse from main</h2>Freeze features at 15:30 MYT. Run without keys on one shared demo server. GlennLeeWenHan presents the RM890 lunch and the wedding comparison. StickBide answers the TIN-only request. azurekso checks the results. selfishhuman runs the demo server. Check the PDF says Demo and repeat in both languages.</aside>
+<aside><h2>Rehearse from main</h2>Freeze features at 15:30 MYT. Run without keys on one shared demo server. GlennLeeWenHan presents the RM890 lunch and the wedding comparison. StickBide answers the TIN-only request. azurekso42 checks the results. selfishhuman runs the demo server. Check the PDF says Demo and repeat in both languages.</aside>
 <p><small>This briefing travels with the kit. GitHub holds live assignments and progress.</small></p></main>
 <script>
 for(const b of document.querySelectorAll('button')) b.onclick=async()=>{
