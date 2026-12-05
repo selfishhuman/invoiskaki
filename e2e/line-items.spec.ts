@@ -9,7 +9,15 @@ test("a stale removal cannot delete a different item and the seller can reload",
   await page.goto("/")
   await page.getByRole("radio", { name: /Corporate HR lunch/i }).check()
   await page.getByRole("button", { name: /Create draft/ }).click()
-  await page.getByRole("button", { name: "Remove item", exact: true }).click()
+  const actions = page.locator(".invoice-edit-actions")
+  for (const name of ["Edit invoice details", "Add item", "Remove item"]) {
+    const button = actions.getByRole("button", { name, exact: true })
+    await expect(button).toBeVisible()
+    await expect(button).toHaveCSS("border-top-style", "solid")
+    expect((await button.boundingBox())?.width).toBeGreaterThanOrEqual(44)
+    expect((await button.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+  }
+  await actions.getByRole("button", { name: "Remove item", exact: true }).click()
   const endpoint = "/api/drafts/" + page.url().split("/").pop()
   const r = await (await request.get(endpoint)).json()
   // Another seller tab edits the first row before this confirmation.

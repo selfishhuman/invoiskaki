@@ -46,6 +46,9 @@ for (const initial of ["EN", "BM"] as const) {
       expect(copy.includes("BRN")).toBe(initial === "BM")
       expect(copy.includes("TIN")).toBe(true)
       expect(copy.endsWith(original) && await field.inputValue() === original).toBe(true)
+      const actions = panel.locator(".buyer-link-actions")
+      await checkTarget(actions.getByRole("button", { name: bm ? "Salin pautan" : "Copy link" }))
+      await checkTarget(actions.getByRole("button", { name: bm ? "Kongsi mesej" : "Share message" }))
       const clock = new Date(expiresAt).toLocaleTimeString(bm ? "ms-MY" : "en-MY", {
         timeZone: "Asia/Kuala_Lumpur", timeStyle: "short",
       })
@@ -66,6 +69,11 @@ for (const initial of ["EN", "BM"] as const) {
     await history.focus()
     await history.press("Enter")
     await expect(page).toHaveURL(url => url.pathname === review)
+    const revoke = page.getByRole("button", { name: "Batalkan pautan" })
+    await checkTarget(revoke)
+    await revoke.click()
+    await expect(revoke).toHaveCount(0)
+    expect((await page.request.get(original)).status()).toBe(410)
     const home = page.getByRole("link", { name: "InvoisKaki", exact: true })
     await checkTarget(home)
     await home.focus()

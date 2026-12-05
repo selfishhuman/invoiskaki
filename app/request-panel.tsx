@@ -137,7 +137,7 @@ export function RequestPanel({
         {fields.map((f) => (f === "buyer.tin" ? "TIN" : "BRN")).join(" + ")}
       </p>
       <button
-        className="primary"
+        className={preview ? "replace-buyer-link" : "primary"}
         type="button"
         disabled={busy}
         onClick={generate}
@@ -181,25 +181,27 @@ export function RequestPanel({
             )}{" "}
             MYT
           </p>
-          <button type="button" onClick={copy}>
-            {ms ? "Salin pautan" : "Copy link"}
-          </button>
-          {message && typeof navigator !== "undefined" &&
-            typeof navigator.share === "function" && (
-              <button
-                type="button"
-                onClick={async () => {
-                  try {
-                    await navigator.share({ text: message })
-                  } catch (e) {
-                    if (!(e instanceof Error && e.name === "AbortError"))
-                      setNote("manual")
-                  }
-                }}
-              >
-                {ms ? "Kongsi mesej" : "Share message"}
-              </button>
-            )}
+          <div className="buyer-link-actions">
+            <button type="button" onClick={copy}>
+              {ms ? "Salin pautan" : "Copy link"}
+            </button>
+            {message && typeof navigator !== "undefined" &&
+              typeof navigator.share === "function" && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.share({ text: message })
+                    } catch (e) {
+                      if (!(e instanceof Error && e.name === "AbortError"))
+                        setNote("manual")
+                    }
+                  }}
+                >
+                  {ms ? "Kongsi mesej" : "Share message"}
+                </button>
+              )}
+          </div>
           <small>
             {ms
               ? "Tiada mesej dihantar secara automatik."
